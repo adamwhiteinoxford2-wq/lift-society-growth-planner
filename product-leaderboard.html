@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lift Society — Product Leaderboard</title>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --card-bg: #1a1a1a;
+  --border: #2a2a2a;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --text: #e5e7eb;
+  --muted: #6b7280;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+}
+
+.container { max-width: 1300px; margin: 0 auto; }
+
+/* ── Header ── */
+.header { margin-bottom: 20px; }
+.header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; }
+.header h1 span { color: var(--gold); }
+.header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; max-width: 760px; }
+
+/* ── Stat Cards ── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (max-width: 700px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.stat-card .label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+.stat-card .value { font-size: 1.7rem; font-weight: 700; margin-top: 6px; line-height: 1; }
+.stat-card .sub   { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
+
+.val-revenue { color: var(--green); }
+.val-products { color: var(--blue); }
+.val-spend { color: var(--red); }
+.val-roas { color: var(--purple); }
+
+/* ── Controls ── */
+.controls-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-input {
+  flex: 1 1 220px;
+  background: #111;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+}
+.search-input:focus { border-color: var(--gold); }
+
+.chip {
+  background: #111;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+.chip:hover { border-color: var(--gold); color: var(--text); }
+.chip.active { background: var(--text); color: #111; border-color: var(--text); }
+.chip.active.chip-Scale    { background: var(--green); border-color: var(--green); color: #05130c; }
+.chip.active.chip-New\ Heat{ background: var(--gold);  border-color: var(--gold);  color: #1a1200; }
+.chip.active.chip-Feed     { background: var(--blue);  border-color: var(--blue);  color: #0c1e35; }
+.chip.active.chip-Watch    { background: var(--purple); border-color: var(--purple); color: #211a35; }
+.chip.active.chip-Nap      { background: var(--muted); border-color: var(--muted); color: #111; }
+
+.btn {
+  background: #111;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--gold); }
+.btn-refresh { background: var(--text); color: #111; border-color: var(--text); }
+
+.caption {
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 16px;
+}
+
+/* ── Table ── */
+.table-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+th {
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+th:hover { color: var(--text); }
+th.sorted { color: var(--gold); }
+th .arrow { font-size: 0.65rem; margin-left: 3px; }
+
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+.design-cell { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+.design-thumb {
+  width: 40px; height: 40px; border-radius: 6px; object-fit: cover;
+  background: #111; border: 1px solid var(--border); flex-shrink: 0;
+}
+.design-thumb-placeholder {
+  width: 40px; height: 40px; border-radius: 6px; background: #111; border: 1px solid var(--border);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.1rem;
+}
+.design-title { font-weight: 600; font-size: 0.85rem; }
+.design-sub { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
+
+.score-cell { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.score-bar { width: 70px; height: 6px; border-radius: 3px; background: #111; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 3px; }
+.score-num { font-weight: 700; font-size: 0.9rem; min-width: 24px; }
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-Scale     { background: #052e1a; color: var(--green); border: 1px solid var(--green); }
+.badge-New\ Heat { background: #1a1200; color: var(--gold); border: 1px solid var(--gold); }
+.badge-Feed      { background: #0c1e35; color: var(--blue); border: 1px solid var(--blue); }
+.badge-Watch     { background: #211a35; color: var(--purple); border: 1px solid var(--purple); }
+.badge-Nap       { background: #16181b; color: var(--muted); border: 1px solid var(--border); }
+
+.roas-good { color: var(--green); font-weight: 600; }
+.roas-bad  { color: var(--red); font-weight: 600; }
+.roas-dash { color: var(--muted); }
+
+.empty-row td { text-align: center; color: var(--muted); padding: 40px 0; }
+
+/* Mobile: collapse table to stacked cards */
+@media (max-width: 700px) {
+  table, thead, tbody, th, td, tr { display: block; }
+  thead { display: none; }
+  tbody tr {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 4px;
+    margin: 10px 6px;
+  }
+  td {
+    border-bottom: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+  }
+  td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 12px;
+  }
+  td.design-cell-td::before { content: none; }
+  .design-cell { min-width: 0; }
+}
+
+/* ── Explainer ── */
+.explainer-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.explainer-card summary {
+  padding: 16px 20px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--gold);
+  list-style: none;
+}
+.explainer-card summary::-webkit-details-marker { display: none; }
+.explainer-card summary::before { content: "▸ "; }
+.explainer-card[open] summary::before { content: "▾ "; }
+.explainer-body { padding: 0 20px 20px; color: var(--text); font-size: 0.88rem; line-height: 1.6; }
+.explainer-body h3 { font-size: 0.95rem; margin: 16px 0 8px; color: var(--text); }
+.explainer-body ul { margin: 8px 0 8px 20px; }
+.explainer-body .kbd {
+  background: #111; border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 6px; font-size: 0.82rem; color: var(--gold);
+}
+.verdict-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+
+/* ── Settings ── */
+.settings-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  display: none;
+}
+.settings-card.open { display: block; }
+.settings-card h2 { font-size: 1rem; color: var(--gold); margin-bottom: 16px; }
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 700px) { .settings-grid { grid-template-columns: repeat(2, 1fr); } }
+.settings-field label {
+  display: block; font-size: 0.72rem; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.settings-field input {
+  width: 100%; background: #111; border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 8px 10px; font-size: 0.9rem; font-family: inherit; outline: none;
+}
+.settings-field input:focus { border-color: var(--gold); }
+.settings-actions { margin-top: 16px; display: flex; gap: 10px; }
+.settings-note { color: var(--muted); font-size: 0.75rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Lift Society — <span>Product Leaderboard</span></h1>
+    <p>Every design ranked by a Win Score blending recent demand, daily sales pace, and Meta ad efficiency, so you can see which shirts deserve ad spend and which should rest. Sort any column. Refresh pulls the latest saved snapshot; Settings lets you tune the model.</p>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="label">30-Day Net Sales</div>
+      <div class="value val-revenue" id="statRevenue">£0</div>
+      <div class="sub" id="statOrders">0 orders</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Designs With Sales</div>
+      <div class="value val-products" id="statDesigns">0</div>
+      <div class="sub" id="statCatalog">of 0 live catalog</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Ad Spend (30d)</div>
+      <div class="value val-spend" id="statSpend">£0</div>
+      <div class="sub">whole account</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Blended Ad ROAS</div>
+      <div class="value val-roas" id="statRoas">—</div>
+      <div class="sub" id="statBreakeven">break-even 2.0x</div>
+    </div>
+  </div>
+
+  <div class="controls-card">
+    <input type="text" class="search-input" id="searchInput" placeholder="Search a design, era, or figure...">
+    <div id="chipRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    <button class="btn" id="scoringBtn">Scoring</button>
+    <button class="btn" id="settingsBtn">Settings</button>
+    <button class="btn btn-refresh" id="refreshBtn">↻ Refresh Data</button>
+  </div>
+
+  <div class="caption" id="captionLine">Loading…</div>
+
+  <div class="settings-card" id="settingsCard">
+    <h2>Scoring Settings</h2>
+    <div class="settings-grid">
+      <div class="settings-field"><label>Break-even ROAS</label><input type="number" step="0.1" id="setBreakEven"></div>
+      <div class="settings-field"><label>Profitable ROAS</label><input type="number" step="0.1" id="setProfitable"></div>
+      <div class="settings-field"><label>Demand Weight %</label><input type="number" step="1" id="setWDemand"></div>
+      <div class="settings-field"><label>Pace Weight %</label><input type="number" step="1" id="setWPace"></div>
+      <div class="settings-field"><label>Ad Efficiency Weight %</label><input type="number" step="1" id="setWAds"></div>
+      <div class="settings-field"><label>New Heat Cutoff (days)</label><input type="number" step="1" id="setNewHeat"></div>
+      <div class="settings-field"><label>Pace Window Cutoff (days)</label><input type="number" step="1" id="setPaceCutoff"></div>
+      <div class="settings-field"><label>Scale Min Orders</label><input type="number" step="1" id="setScaleOrders"></div>
+      <div class="settings-field"><label>Weak Clicks Threshold</label><input type="number" step="1" id="setWeakClicks"></div>
+    </div>
+    <div class="settings-actions">
+      <button class="btn btn-refresh" id="settingsSave">Save &amp; Recalculate</button>
+      <button class="btn" id="settingsReset">Reset to Defaults</button>
+    </div>
+    <div class="settings-note">Weights auto-normalize to 100% when a design has ad exposure. Designs with zero ad exposure automatically use a Demand/Pace-only blend instead. Saved locally in this browser.</div>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th data-key="title">Design</th>
+          <th data-key="winScore">Win Score</th>
+          <th data-key="verdict">Verdict</th>
+          <th data-key="ageDays">Age (d)</th>
+          <th data-key="netSales">30d Rev</th>
+          <th data-key="revenuePerDay">£/Day</th>
+          <th data-key="orders">Orders</th>
+          <th data-key="spend">Ad Spend</th>
+          <th data-key="roas">ROAS</th>
+          <th data-key="ctr">CTR</th>
+          <th data-key="cpc">CPC</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr class="empty-row"><td colspan="11">Loading leaderboard data…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <details class="explainer-card" id="explainerCard">
+    <summary>How the Win Score and verdicts work</summary>
+    <div class="explainer-body">
+      <p>The Win Score (0–100) is a weighted blend, computed in your browser from the loaded data snapshot.</p>
+      <h3>Inputs</h3>
+      <ul>
+        <li><strong>Demand (<span id="expWDemand">45</span>%):</strong> last-30-day net sales for the design, scaled against the catalog's own top performers.</li>
+        <li><strong>Pace (<span id="expWPace">30</span>%):</strong> revenue per day. Designs older than <span id="expPaceCutoff">15</span> days are measured over the last 30 days; designs under <span id="expPaceCutoff2">15</span> days old are measured over their real age, so a fast new launch scores high immediately.</li>
+        <li><strong>Ad efficiency (<span id="expWAds">25</span>%):</strong> from Meta — spend, CPC, and CTR come per-product from catalog ads broken down by product, so most selling designs get their own numbers, not just the ones with a dedicated ad. ROAS is shown only where Meta still attributes it (mainly dedicated product ads); Meta no longer returns per-product conversions in the catalog breakdown, so many designs show a ROAS dash even when they have clicks. Where a design has no ad exposure at all, its score leans only on Demand and Pace (weights rebalance to 60/40).</li>
+      </ul>
+      <h3>Verdicts</h3>
+      <div class="verdict-legend">
+        <span class="badge badge-Scale">Scale</span>
+        <span class="badge badge-New\ Heat">New Heat</span>
+        <span class="badge badge-Feed">Feed</span>
+        <span class="badge badge-Watch">Watch</span>
+        <span class="badge badge-Nap">Nap</span>
+      </div>
+      <ul>
+        <li><strong>Scale:</strong> proven repeat seller (<span id="expScaleOrders">3</span>+ orders) or an ad clearing break-even with real sales. Give it its own ad and budget.</li>
+        <li><strong>New Heat:</strong> launched in the last <span id="expNewHeat">14</span> days and already selling. Test a dedicated ad while it's fresh.</li>
+        <li><strong>Feed:</strong> sells modestly. Keep it in catalog and collection ads, not worth a solo ad yet.</li>
+        <li><strong>Watch:</strong> has ad exposure but weak clicks or ROAS. Try a new creative before spending more.</li>
+        <li><strong>Nap:</strong> little or no recent demand. Rest it.</li>
+      </ul>
+      <h3>Break-even</h3>
+      <p>Break-even ROAS is near <span class="kbd" id="expBreakEven">2.0</span>; the profitable zone is <span class="kbd" id="expProfitable">2.5</span> and up. Green ROAS is at or above break-even, red is below.</p>
+    </div>
+  </details>
+
+  <p class="caption" id="footerCaption" style="text-align:center;">served locally from a saved Shopify + Meta snapshot · scores recompute on every sort, filter, and settings change</p>
+</div>
+
+<script>
+const DEFAULT_SETTINGS = {
+  breakEvenRoas: 2.0,
+  profitableRoas: 2.5,
+  weights: { demand: 0.45, pace: 0.30, adEfficiency: 0.25 },
+  weightsNoAds: { demand: 0.60, pace: 0.40 },
+  newHeatDays: 14,
+  paceWindowCutoffDays: 15,
+  scaleMinOrders: 3,
+  weakClicksThreshold: 10
+};
+
+const VERDICT_ORDER = ["Scale", "New Heat", "Feed", "Watch", "Nap"];
+const LS_KEY = "liftSociety.leaderboardSettings";
+
+let rawData = null;      // parsed leaderboard-data.json
+let settings = null;     // merged defaults + localStorage
+let stats = null;        // precomputed percentiles over the catalog
+let sortKey = "winScore";
+let sortDir = "desc";
+let activeFilter = "All";
+let searchTerm = "";
+
+const $ = id => document.getElementById(id);
+const fmt = n => '£' + (n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmt0 = n => '£' + Math.round(n || 0).toLocaleString();
+
+function loadSettings() {
+  const stored = localStorage.getItem(LS_KEY);
+  const base = JSON.parse(JSON.stringify((rawData && rawData.settings) || DEFAULT_SETTINGS));
+  if (stored) {
+    try { return { ...base, ...JSON.parse(stored) }; } catch (e) { return base; }
+  }
+  return base;
+}
+
+function saveSettings(s) {
+  localStorage.setItem(LS_KEY, JSON.stringify(s));
+}
+
+function percentile(sortedAsc, p) {
+  if (!sortedAsc.length) return 0;
+  const idx = (p / 100) * (sortedAsc.length - 1);
+  const lo = Math.floor(idx), hi = Math.ceil(idx);
+  if (lo === hi) return sortedAsc[lo];
+  return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (idx - lo);
+}
+
+function computeStats(products) {
+  const netSales = products.map(p => p.sales30d.netSales).sort((a, b) => a - b);
+  const rpd = products.map(p => derivedRevenuePerDay(p)).sort((a, b) => a - b);
+  const ctrs = products.filter(p => p.ads.hasExposure && p.ads.ctr != null).map(p => p.ads.ctr).sort((a, b) => a - b);
+  const cpcs = products.filter(p => p.ads.hasExposure && p.ads.cpc != null).map(p => p.ads.cpc).sort((a, b) => a - b);
+  return {
+    demandP95: percentile(netSales, 95) || 1,
+    paceP95: percentile(rpd, 95) || 1,
+    ctrP95: percentile(ctrs, 95) || 1,
+    cpcP5: percentile(cpcs, 5) || (cpcs.length ? cpcs[0] : 1)
+  };
+}
+
+function derivedRevenuePerDay(p) {
+  const cutoff = settings ? settings.paceWindowCutoffDays : DEFAULT_SETTINGS.paceWindowCutoffDays;
+  const denom = p.ageDays < cutoff ? Math.max(p.ageDays, 1) : 30;
+  return p.sales30d.netSales / denom;
+}
+
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+function demandScore(p) {
+  return clamp((p.sales30d.netSales / stats.demandP95) * 100, 0, 100);
+}
+
+function paceScore(p) {
+  return clamp((derivedRevenuePerDay(p) / stats.paceP95) * 100, 0, 100);
+}
+
+function adEfficiencyScore(p) {
+  if (!p.ads.hasExposure) return null;
+  let score = 0, n = 0;
+  if (p.ads.ctr != null) {
+    score += clamp((p.ads.ctr / stats.ctrP95) * 100, 0, 100);
+    n++;
+  }
+  if (p.ads.cpc != null && p.ads.cpc > 0) {
+    score += clamp((stats.cpcP5 / p.ads.cpc) * 100, 0, 100);
+    n++;
+  }
+  if (p.ads.roas != null) {
+    score += clamp((p.ads.roas / settings.profitableRoas) * 100, 0, 150);
+    n++;
+  }
+  return n > 0 ? score / n : null;
+}
+
+function winScore(p) {
+  const demand = demandScore(p), pace = paceScore(p);
+  const adEff = adEfficiencyScore(p);
+  if (adEff == null) {
+    const w = settings.weightsNoAds;
+    const sum = w.demand + w.pace;
+    return Math.round(demand * (w.demand / sum) + pace * (w.pace / sum));
+  }
+  const w = settings.weights;
+  const sum = w.demand + w.pace + w.adEfficiency;
+  return Math.round(demand * (w.demand / sum) + pace * (w.pace / sum) + adEff * (w.adEfficiency / sum));
+}
+
+function verdict(p) {
+  const roasBeatsBreakEven = p.ads.roas != null && p.ads.roas >= settings.breakEvenRoas;
+  if (p.sales30d.orders >= settings.scaleMinOrders || (roasBeatsBreakEven && p.sales30d.orders > 0)) return "Scale";
+  if (p.ageDays <= settings.newHeatDays && p.sales30d.orders > 0) return "New Heat";
+  if (p.ads.hasExposure && (
+        (p.ads.roas != null && p.ads.roas < settings.breakEvenRoas) ||
+        (p.ads.clicks != null && p.ads.clicks < settings.weakClicksThreshold)
+      )) return "Watch";
+  if (p.sales30d.orders > 0) return "Feed";
+  return "Nap";
+}
+
+function enrich(products) {
+  return products.map(p => ({
+    ...p,
+    _revenuePerDay: derivedRevenuePerDay(p),
+    _winScore: winScore(p),
+    _verdict: verdict(p)
+  }));
+}
+
+function scoreColor(score) {
+  if (score >= 65) return "var(--green)";
+  if (score >= 35) return "var(--gold)";
+  return "var(--red)";
+}
+
+function renderStats(enriched) {
+  const totalNet = enriched.reduce((s, p) => s + p.sales30d.netSales, 0);
+  const totalOrders = enriched.reduce((s, p) => s + p.sales30d.orders, 0);
+  const withSales = enriched.filter(p => p.sales30d.orders > 0).length;
+  const totalSpend = enriched.reduce((s, p) => s + (p.ads.spend || 0), 0);
+  const roasNumer = enriched.reduce((s, p) => s + ((p.ads.roas != null ? p.ads.roas * (p.ads.spend || 0) : 0)), 0);
+  const roasDenom = enriched.reduce((s, p) => s + (p.ads.roas != null ? (p.ads.spend || 0) : 0), 0);
+  const blendedRoas = roasDenom > 0 ? roasNumer / roasDenom : null;
+
+  $("statRevenue").textContent = fmt0(totalNet);
+  $("statOrders").textContent = totalOrders + " orders";
+  $("statDesigns").textContent = withSales;
+  $("statCatalog").textContent = "of " + rawData.catalogTotal + " live catalog";
+  $("statSpend").textContent = fmt0(totalSpend);
+  $("statRoas").textContent = blendedRoas != null ? blendedRoas.toFixed(2) + "x" : "—";
+  $("statRoas").style.color = blendedRoas != null && blendedRoas >= settings.breakEvenRoas ? "var(--green)" : (blendedRoas != null ? "var(--red)" : "var(--purple)");
+  $("statBreakeven").textContent = "break-even " + settings.breakEvenRoas.toFixed(1) + "x";
+}
+
+function renderChips(enriched) {
+  const counts = { All: enriched.length };
+  VERDICT_ORDER.forEach(v => counts[v] = enriched.filter(p => p._verdict === v).length);
+  const row = $("chipRow");
+  row.innerHTML = "";
+  ["All", ...VERDICT_ORDER].forEach(v => {
+    const chip = document.createElement("div");
+    chip.className = "chip" + (activeFilter === v ? " active chip-" + v.replace(" ", "\\ ") : "");
+    chip.dataset.filter = v;
+    chip.textContent = v + " " + counts[v];
+    chip.onclick = () => { activeFilter = v; render(); };
+    row.appendChild(chip);
+  });
+}
+
+function applyFilterSearch(enriched) {
+  let list = enriched;
+  if (activeFilter !== "All") list = list.filter(p => p._verdict === activeFilter);
+  if (searchTerm.trim()) {
+    const q = searchTerm.trim().toLowerCase();
+    list = list.filter(p => p.title.toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function sortList(list) {
+  const dir = sortDir === "asc" ? 1 : -1;
+  const getVal = (p) => {
+    switch (sortKey) {
+      case "title": return p.title.toLowerCase();
+      case "winScore": return p._winScore;
+      case "verdict": return VERDICT_ORDER.indexOf(p._verdict);
+      case "ageDays": return p.ageDays;
+      case "netSales": return p.sales30d.netSales;
+      case "revenuePerDay": return p._revenuePerDay;
+      case "orders": return p.sales30d.orders;
+      case "spend": return p.ads.spend || 0;
+      case "roas": return p.ads.roas != null ? p.ads.roas : -1;
+      case "ctr": return p.ads.ctr != null ? p.ads.ctr : -1;
+      case "cpc": return p.ads.cpc != null ? p.ads.cpc : Infinity;
+      default: return 0;
+    }
+  };
+  return [...list].sort((a, b) => {
+    const av = getVal(a), bv = getVal(b);
+    if (av < bv) return -1 * dir;
+    if (av > bv) return 1 * dir;
+    return 0;
+  });
+}
+
+function renderTable(list) {
+  const tbody = $("tableBody");
+  tbody.innerHTML = "";
+  if (!list.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="11">No designs match this filter/search.</td></tr>';
+    return;
+  }
+  list.forEach(p => {
+    const tr = document.createElement("tr");
+    const thumb = p.image
+      ? `<img class="design-thumb" src="${p.image}" alt="">`
+      : `<div class="design-thumb-placeholder">👕</div>`;
+    const sub = p.ads.adType === "dedicated" ? "dedicated ad" : (p.ads.adType === "catalog" ? "catalog ad" : "no ad exposure");
+    const roasCell = p.ads.roas != null
+      ? `<span class="${p.ads.roas >= settings.breakEvenRoas ? "roas-good" : "roas-bad"}">${p.ads.roas.toFixed(2)}</span>`
+      : `<span class="roas-dash">—</span>`;
+    tr.innerHTML = `
+      <td class="design-cell-td"><div class="design-cell">${thumb}<div><div class="design-title">${p.title}</div><div class="design-sub">${sub}</div></div></div></td>
+      <td data-label="Win Score"><div class="score-cell"><div class="score-bar"><div class="score-fill" style="width:${p._winScore}%; background:${scoreColor(p._winScore)}"></div></div><div class="score-num">${p._winScore}</div></div></td>
+      <td data-label="Verdict"><span class="badge badge-${p._verdict.replace(" ", "\\ ")}">${p._verdict}</span></td>
+      <td data-label="Age (d)">${p.ageDays}</td>
+      <td data-label="30d Rev">${fmt(p.sales30d.netSales)}</td>
+      <td data-label="£/Day">${fmt(p._revenuePerDay)}</td>
+      <td data-label="Orders">${p.sales30d.orders}</td>
+      <td data-label="Ad Spend">${p.ads.spend != null ? fmt(p.ads.spend) : "—"}</td>
+      <td data-label="ROAS">${roasCell}</td>
+      <td data-label="CTR">${p.ads.ctr != null ? p.ads.ctr.toFixed(2) + "%" : "—"}</td>
+      <td data-label="CPC">${p.ads.cpc != null ? fmt(p.ads.cpc) : "—"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderSortHeaders() {
+  document.querySelectorAll("th[data-key]").forEach(th => {
+    const key = th.dataset.key;
+    th.classList.toggle("sorted", key === sortKey);
+    const base = th.textContent.replace(/\s*[▲▼]$/, "");
+    th.textContent = base;
+    if (key === sortKey) {
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = sortDir === "asc" ? "▲" : "▼";
+      th.appendChild(arrow);
+    }
+  });
+}
+
+function renderCaption() {
+  const dt = new Date(rawData.generatedAt);
+  const timeStr = dt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("captionLine").textContent = `Live from Shopify + Meta at ${timeStr}. Sales: last ${rawData.windowDays} days. Ad metrics: last ${rawData.windowDays} days.`;
+}
+
+function renderExplainerValues() {
+  $("expWDemand").textContent = Math.round(settings.weights.demand * 100);
+  $("expWPace").textContent = Math.round(settings.weights.pace * 100);
+  $("expWAds").textContent = Math.round(settings.weights.adEfficiency * 100);
+  $("expPaceCutoff").textContent = settings.paceWindowCutoffDays;
+  $("expPaceCutoff2").textContent = settings.paceWindowCutoffDays;
+  $("expScaleOrders").textContent = settings.scaleMinOrders;
+  $("expNewHeat").textContent = settings.newHeatDays;
+  $("expBreakEven").textContent = settings.breakEvenRoas.toFixed(1);
+  $("expProfitable").textContent = settings.profitableRoas.toFixed(1);
+}
+
+function render() {
+  if (!rawData) return;
+  const enriched = enrich(rawData.products);
+  renderStats(enriched);
+  renderChips(enriched);
+  const filtered = applyFilterSearch(enriched);
+  const sorted = sortList(filtered);
+  renderTable(sorted);
+  renderSortHeaders();
+  renderCaption();
+  renderExplainerValues();
+}
+
+function populateSettingsForm() {
+  $("setBreakEven").value = settings.breakEvenRoas;
+  $("setProfitable").value = settings.profitableRoas;
+  $("setWDemand").value = Math.round(settings.weights.demand * 100);
+  $("setWPace").value = Math.round(settings.weights.pace * 100);
+  $("setWAds").value = Math.round(settings.weights.adEfficiency * 100);
+  $("setNewHeat").value = settings.newHeatDays;
+  $("setPaceCutoff").value = settings.paceWindowCutoffDays;
+  $("setScaleOrders").value = settings.scaleMinOrders;
+  $("setWeakClicks").value = settings.weakClicksThreshold;
+}
+
+function readSettingsForm() {
+  const wd = parseFloat($("setWDemand").value) || 0;
+  const wp = parseFloat($("setWPace").value) || 0;
+  const wa = parseFloat($("setWAds").value) || 0;
+  const wSum = wd + wp + wa || 1;
+  settings.breakEvenRoas = parseFloat($("setBreakEven").value) || DEFAULT_SETTINGS.breakEvenRoas;
+  settings.profitableRoas = parseFloat($("setProfitable").value) || DEFAULT_SETTINGS.profitableRoas;
+  settings.weights = { demand: wd / wSum, pace: wp / wSum, adEfficiency: wa / wSum };
+  settings.newHeatDays = parseInt($("setNewHeat").value) || DEFAULT_SETTINGS.newHeatDays;
+  settings.paceWindowCutoffDays = parseInt($("setPaceCutoff").value) || DEFAULT_SETTINGS.paceWindowCutoffDays;
+  settings.scaleMinOrders = parseInt($("setScaleOrders").value) || DEFAULT_SETTINGS.scaleMinOrders;
+  settings.weakClicksThreshold = parseInt($("setWeakClicks").value) || DEFAULT_SETTINGS.weakClicksThreshold;
+  saveSettings(settings);
+}
+
+async function loadData() {
+  const res = await fetch("./leaderboard-data.json?t=" + Date.now(), { cache: "no-store" });
+  rawData = await res.json();
+  settings = loadSettings();
+  stats = computeStats(rawData.products);
+  render();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadData();
+
+  $("searchInput").addEventListener("input", (e) => { searchTerm = e.target.value; render(); });
+
+  document.querySelectorAll("th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.dataset.key;
+      if (sortKey === key) { sortDir = sortDir === "asc" ? "desc" : "asc"; }
+      else { sortKey = key; sortDir = key === "title" ? "asc" : "desc"; }
+      render();
+    });
+  });
+
+  $("scoringBtn").addEventListener("click", () => {
+    $("explainerCard").open = true;
+    $("explainerCard").scrollIntoView({ behavior: "smooth" });
+  });
+
+  $("settingsBtn").addEventListener("click", () => {
+    const card = $("settingsCard");
+    card.classList.toggle("open");
+    if (card.classList.contains("open")) {
+      populateSettingsForm();
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+
+  $("settingsSave").addEventListener("click", () => {
+    readSettingsForm();
+    stats = computeStats(rawData.products);
+    render();
+  });
+
+  $("settingsReset").addEventListener("click", () => {
+    localStorage.removeItem(LS_KEY);
+    settings = loadSettings();
+    stats = computeStats(rawData.products);
+    populateSettingsForm();
+    render();
+  });
+
+  $("refreshBtn").addEventListener("click", () => {
+    loadData();
+  });
+});
+</script>
+</body>
+</html>

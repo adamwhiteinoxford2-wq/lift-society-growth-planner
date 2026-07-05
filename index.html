@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lift Society — 90-Day Growth Planner</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>Lift Society — Tools</title>
 <style>
 :root {
   --bg: #0d0d0d;
@@ -29,725 +28,97 @@ body {
   padding: 24px 16px 48px;
 }
 
-.container { max-width: 1100px; margin: 0 auto; }
+.container { max-width: 1000px; margin: 0 auto; }
 
-/* ── Header ── */
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-}
+.header { margin-bottom: 28px; }
+.header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; }
+.header h1 span { color: var(--gold); }
+.header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
 
-.header-left h1 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-}
-
-.header-left h1 span { color: var(--gold); }
-
-.header-left p { color: var(--muted); font-size: 0.875rem; margin-top: 4px; }
-
-.date-badge {
-  background: var(--card-bg);
-  border: 1px solid var(--gold);
-  border-radius: 8px;
-  padding: 8px 16px;
-  text-align: right;
-  min-width: 160px;
-}
-
-.date-badge .label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; }
-.date-badge .date-val { color: var(--gold); font-size: 1rem; font-weight: 600; margin-top: 2px; }
-
-/* ── Today Banner ── */
-.today-banner {
-  background: linear-gradient(135deg, #1a1200, #1a1a1a);
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-  padding: 14px 20px;
-  margin-bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.today-banner .banner-title {
-  color: var(--gold);
-  font-weight: 700;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-
-.task-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.pill {
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  border: 1px solid;
-}
-
-.pill-green { background: #052e1a; border-color: var(--green); color: var(--green); }
-.pill-blue  { background: #0c1e35; border-color: var(--blue);  color: var(--blue); }
-.pill-gold  { background: #1a1200; border-color: var(--gold);  color: var(--gold); }
-
-/* ── Stat Cards ── */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-@media (max-width: 700px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
-
-.stat-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.stat-card .label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
-.stat-card .value { font-size: 1.7rem; font-weight: 700; margin-top: 6px; line-height: 1; }
-.stat-card .sub   { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
-
-.val-products { color: var(--blue); }
-.val-revenue  { color: var(--green); }
-.val-spend    { color: var(--red); }
-.val-roas     { color: var(--purple); }
-
-/* ── Controls ── */
-.controls-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 20px;
-  margin-bottom: 24px;
-}
-
-.controls-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: var(--gold); }
-
-.controls-grid {
+.grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  gap: 16px;
 }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
 
-@media (max-width: 600px) { .controls-grid { grid-template-columns: 1fr; } }
-
-.control-group label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-
-.control-group label span { color: var(--text); font-weight: 600; }
-
-input[type="range"] {
-  width: 100%;
-  accent-color: var(--gold);
-  cursor: pointer;
-  height: 4px;
-}
-
-input[type="number"] {
-  width: 100%;
-  background: #111;
+.tool-card {
+  background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 12px;
+  padding: 24px;
+  text-decoration: none;
   color: var(--text);
-  font-size: 1.1rem;
-  font-weight: 600;
-  padding: 8px 12px;
-  outline: none;
-}
-
-input[type="number"]:focus { border-color: var(--gold); }
-
-/* ── Charts ── */
-.charts-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-@media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
-
-.chart-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 20px;
-}
-
-.chart-card h2 { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
-
-.chart-wrap { position: relative; }
-
-/* ── Milestones ── */
-.milestones-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-@media (max-width: 700px) { .milestones-grid { grid-template-columns: 1fr; } }
-
-.milestone-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 18px;
-}
-
-.milestone-card .ms-day {
-  color: var(--gold);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 12px;
-}
-
-.ms-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.82rem;
-}
-
-.ms-row:last-child { border-bottom: none; }
-.ms-row .ms-label { color: var(--muted); }
-.ms-row .ms-val   { font-weight: 600; }
-
-/* ── Calendar ── */
-.calendar-section h2 {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--gold);
-  margin-bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.legend {
   display: flex;
   gap: 16px;
-  flex-wrap: wrap;
-  font-size: 0.75rem;
-  color: var(--muted);
+  align-items: flex-start;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.tool-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+
+.tool-icon {
+  width: 48px; height: 48px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; flex-shrink: 0;
+}
+.icon-leaderboard { background: #1a1200; border: 1px solid var(--gold); }
+.icon-growth      { background: #0c1e35; border: 1px solid var(--blue); }
+.icon-profit      { background: #052e1a; border: 1px solid var(--green); }
+.icon-todo        { background: #211a35; border: 1px solid var(--purple); }
+
+.tool-card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.tool-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.tool-card .tag {
+  display: inline-block; margin-top: 8px; font-size: 0.68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px; color: var(--gold);
 }
 
-.legend-item { display: flex; align-items: center; gap: 5px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.dot-green { background: var(--green); }
-.dot-blue  { background: var(--blue); }
-.dot-gold  { background: var(--gold); }
-
-.month-block { margin-bottom: 24px; }
-
-.month-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 8px;
-}
-
-.dow-row {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-bottom: 4px;
-}
-
-.dow-cell {
-  text-align: center;
-  font-size: 0.65rem;
-  color: var(--muted);
-  padding: 4px 0;
-  text-transform: uppercase;
-}
-
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.cal-cell {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 4px 4px;
-  min-height: 54px;
-  font-size: 0.72rem;
-}
-
-.cal-cell.empty { background: transparent; border-color: transparent; }
-
-.cal-cell.today {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold);
-}
-
-.cal-cell .day-num {
-  font-size: 0.7rem;
-  color: var(--muted);
-  margin-bottom: 4px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.today-tag {
-  background: var(--gold);
-  color: #000;
-  font-size: 0.55rem;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 3px;
-  text-transform: uppercase;
-}
-
-.cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
-
-section.calendar-section {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 20px;
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.section-header h2 { margin-bottom: 0; }
+.footer-note { color: var(--muted); font-size: 0.78rem; margin-top: 28px; text-align: center; }
 </style>
 </head>
 <body>
 <div class="container">
-
-  <!-- Header -->
   <div class="header">
-    <div class="header-left">
-      <h1>Lift Society <span>Growth Planner</span></h1>
-      <p>90-day projection · Start date: 18 June 2026</p>
-    </div>
-    <div class="date-badge">
-      <div class="label">Today</div>
-      <div class="date-val" id="todayDate"></div>
-    </div>
+    <h1>Lift Society — <span>Tools</span></h1>
+    <p>Everything for running the brand, in one place. Pick a tool below.</p>
   </div>
 
-  <!-- Today's Tasks Banner -->
-  <div class="today-banner">
-    <div class="banner-title">Today's Tasks</div>
-    <div class="task-pills" id="todayTasks"></div>
+  <div class="grid">
+    <a class="tool-card" href="product-leaderboard.html">
+      <div class="tool-icon icon-leaderboard">🏆</div>
+      <div>
+        <h2>Product Leaderboard</h2>
+        <p>Ranks every design by a Win Score blending demand, sales pace, and Meta ad efficiency — shows what to scale, test, or rest.</p>
+        <span class="tag">New</span>
+      </div>
+    </a>
+
+    <a class="tool-card" href="lift-society-growth-planner.html">
+      <div class="tool-icon icon-growth">📈</div>
+      <div>
+        <h2>90-Day Growth Planner</h2>
+        <p>Project revenue, ad spend, and product growth over the next 90 days with adjustable sliders and milestone checkpoints.</p>
+      </div>
+    </a>
+
+    <a class="tool-card" href="profit-calculator.html">
+      <div class="tool-icon icon-profit">💷</div>
+      <div>
+        <h2>Profit Calculator</h2>
+        <p>Work out real profit and margin from revenue and costs, and model what-if scenarios on AOV, conversion rate, and traffic.</p>
+      </div>
+    </a>
+
+    <a class="tool-card" href="todo.html">
+      <div class="tool-icon icon-todo">✅</div>
+      <div>
+        <h2>Daily Grind</h2>
+        <p>Daily task tracker for design uploads, creation targets, and learning goals — resets each day, confetti included.</p>
+      </div>
+    </a>
   </div>
 
-  <!-- Stat Cards -->
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div class="label">Current Products</div>
-      <div class="value val-products">193</div>
-      <div class="sub">active listings</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Daily Revenue (30d avg)</div>
-      <div class="value val-revenue">£52.66</div>
-      <div class="sub">43 orders · AOV £36.74</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Daily Ad Spend (30d avg)</div>
-      <div class="value val-spend">£23.37</div>
-      <div class="sub">Meta Ads baseline</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">ROAS</div>
-      <div class="value val-roas">1.98×</div>
-      <div class="sub">revenue ÷ ad spend</div>
-    </div>
-  </div>
-
-  <!-- Controls -->
-  <div class="controls-card">
-    <h2>Projection Controls</h2>
-    <div class="controls-grid">
-      <div class="control-group">
-        <label>Products launched per day <span id="lblProducts">7</span></label>
-        <input type="range" id="ctrlProducts" min="1" max="20" value="7" oninput="onCtrl()">
-      </div>
-      <div class="control-group">
-        <label>Email campaign revenue boost <span id="lblBoost">25%</span></label>
-        <input type="range" id="ctrlBoost" min="0" max="100" value="25" oninput="onCtrl()">
-      </div>
-      <div class="control-group">
-        <label>Daily ad spend (£) <span id="lblSpend"></span></label>
-        <input type="number" id="ctrlSpend" value="23" min="0" step="1" oninput="onCtrl()">
-      </div>
-      <div class="control-group">
-        <label>Profit margin % <span id="lblMargin">17%</span></label>
-        <input type="range" id="ctrlMargin" min="15" max="20" value="17" oninput="onCtrl()">
-      </div>
-    </div>
-  </div>
-
-  <!-- Charts -->
-  <div class="charts-grid">
-    <div class="chart-card">
-      <h2>Daily Revenue vs Ad Spend — 90 Days</h2>
-      <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <h2>Catalogue Growth</h2>
-      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
-    </div>
-  </div>
-
-  <!-- Milestones -->
-  <div class="milestones-grid" id="milestones"></div>
-
-  <!-- Calendar -->
-  <section class="calendar-section">
-    <div class="section-header">
-      <h2>90-Day Schedule Calendar</h2>
-      <div class="legend">
-        <div class="legend-item"><div class="dot dot-green"></div> Products launched</div>
-        <div class="legend-item"><div class="dot dot-blue"></div> Email campaign</div>
-        <div class="legend-item"><div class="dot dot-gold"></div> Ad launch</div>
-      </div>
-    </div>
-    <div id="calendar"></div>
-  </section>
-
+  <p class="footer-note">All tools run locally in your browser — no data leaves this page except the Shopify/Meta snapshot loaded by the Product Leaderboard.</p>
 </div>
-
-<script>
-// ── Constants ──────────────────────────────────────────────
-const BASE_PRODUCTS = 193;
-const BASE_DAILY_REVENUE = 52.66;
-const BASE_DAILY_SPEND = 23.37;
-const ROAS = 1.98;
-const AOV = 36.74;
-const REV_PER_PRODUCT = BASE_DAILY_REVENUE / BASE_PRODUCTS; // £0.2730
-const START = new Date(2026, 5, 18); // 18 June 2026 (month is 0-indexed)
-const DAYS = 90;
-
-// ── Chart instances ─────────────────────────────────────────
-let lineChart, barChart;
-
-// ── Helpers ─────────────────────────────────────────────────
-function fmt(n, decimals = 2) {
-  return '£' + n.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
-function addDays(date, n) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + n);
-  return d;
-}
-
-function dayOfWeek(dayIndex) { // 0=Sun,1=Mon,...,6=Sat
-  return addDays(START, dayIndex).getDay();
-}
-
-function isEmailDay(dayIndex) {
-  const dow = dayOfWeek(dayIndex);
-  return dow === 3 || dow === 6; // Wed or Sat
-}
-
-function isAdDay(dayIndex) {
-  return dayOfWeek(dayIndex) === 3; // Wednesday only
-}
-
-function getControls() {
-  return {
-    productsPerDay: parseInt(document.getElementById('ctrlProducts').value),
-    boost: parseInt(document.getElementById('ctrlBoost').value),
-    spend: parseFloat(document.getElementById('ctrlSpend').value) || 0,
-    margin: parseInt(document.getElementById('ctrlMargin').value),
-  };
-}
-
-function dailyRevenue(dayIndex, productsPerDay, boost) {
-  const products = BASE_PRODUCTS + dayIndex * productsPerDay;
-  const multiplier = isEmailDay(dayIndex) ? 1 + boost / 100 : 1;
-  return products * REV_PER_PRODUCT * multiplier;
-}
-
-// ── Today's tasks banner ────────────────────────────────────
-(function buildTodayBanner() {
-  const fmt2 = d => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('todayDate').textContent = fmt2(START);
-
-  const pills = document.getElementById('todayTasks');
-  const tasks = [
-    { cls: 'pill-green', text: '🟢 Launch 7 products' },
-  ];
-  if (isEmailDay(0)) tasks.push({ cls: 'pill-blue', text: '📧 Email campaign' });
-  if (isAdDay(0))    tasks.push({ cls: 'pill-gold', text: '⚡ New Meta ad campaign' });
-
-  pills.innerHTML = tasks.map(t => `<span class="pill ${t.cls}">${t.text}</span>`).join('');
-})();
-
-// ── Charts init ─────────────────────────────────────────────
-function buildCharts(revenues, spends, catLabels, catValues) {
-  const labels = Array.from({ length: DAYS }, (_, i) => {
-    const d = addDays(START, i);
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  });
-
-  const lineCtx = document.getElementById('lineChart').getContext('2d');
-  const barCtx  = document.getElementById('barChart').getContext('2d');
-
-  if (lineChart) lineChart.destroy();
-  if (barChart)  barChart.destroy();
-
-  lineChart = new Chart(lineCtx, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: 'Daily Revenue',
-          data: revenues,
-          borderColor: '#10b981',
-          backgroundColor: 'rgba(16,185,129,0.08)',
-          fill: true,
-          tension: 0.3,
-          pointRadius: 0,
-          borderWidth: 2,
-        },
-        {
-          label: 'Daily Ad Spend',
-          data: spends,
-          borderColor: '#f87171',
-          backgroundColor: 'rgba(248,113,113,0.08)',
-          fill: true,
-          tension: 0.3,
-          pointRadius: 0,
-          borderWidth: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      animation: false,
-      plugins: {
-        legend: { labels: { color: '#9ca3af', boxWidth: 12 } },
-        tooltip: {
-          callbacks: {
-            label: ctx => ' ' + fmt(ctx.parsed.y),
-          },
-        },
-      },
-      scales: {
-        x: {
-          ticks: { color: '#6b7280', maxTicksLimit: 10, maxRotation: 0 },
-          grid: { color: '#1f1f1f' },
-        },
-        y: {
-          ticks: { color: '#6b7280', callback: v => '£' + v.toFixed(0) },
-          grid: { color: '#1f1f1f' },
-        },
-      },
-    },
-  });
-
-  barChart = new Chart(barCtx, {
-    type: 'bar',
-    data: {
-      labels: catLabels,
-      datasets: [{
-        label: 'Products',
-        data: catValues,
-        backgroundColor: 'rgba(96,165,250,0.7)',
-        borderColor: '#60a5fa',
-        borderWidth: 1,
-        borderRadius: 4,
-      }],
-    },
-    options: {
-      responsive: true,
-      animation: false,
-      plugins: {
-        legend: { display: false },
-      },
-      scales: {
-        x: { ticks: { color: '#6b7280' }, grid: { color: '#1f1f1f' } },
-        y: {
-          ticks: { color: '#6b7280' },
-          grid: { color: '#1f1f1f' },
-          beginAtZero: false,
-        },
-      },
-    },
-  });
-}
-
-// ── Milestones ───────────────────────────────────────────────
-function buildMilestones(productsPerDay, boost, spend, margin) {
-  const container = document.getElementById('milestones');
-  const checkpoints = [30, 60, 90];
-
-  container.innerHTML = checkpoints.map(day => {
-    // Sum revenue for the 30-day window ending at this checkpoint
-    const windowStart = day - 30;
-    let monthlyRevenue = 0;
-    for (let d = windowStart; d < day; d++) {
-      monthlyRevenue += dailyRevenue(d, productsPerDay, boost);
-    }
-    const monthlySpend = spend * 30;
-    const estDailyRevenue = dailyRevenue(day - 1, productsPerDay, boost);
-    const totalProducts = BASE_PRODUCTS + day * productsPerDay;
-    const netProfit = monthlyRevenue * (margin / 100);
-
-    return `
-      <div class="milestone-card">
-        <div class="ms-day">Day ${day}</div>
-        <div class="ms-row"><span class="ms-label">Total Products</span><span class="ms-val val-products">${totalProducts.toLocaleString()}</span></div>
-        <div class="ms-row"><span class="ms-label">Est. Daily Revenue</span><span class="ms-val val-revenue">${fmt(estDailyRevenue)}</span></div>
-        <div class="ms-row"><span class="ms-label">Est. Monthly Revenue</span><span class="ms-val val-revenue">${fmt(monthlyRevenue)}</span></div>
-        <div class="ms-row"><span class="ms-label">Est. Monthly Ad Spend</span><span class="ms-val val-spend">${fmt(monthlySpend)}</span></div>
-        <div class="ms-row"><span class="ms-label">Est. Net Profit</span><span class="ms-val val-roas">${fmt(netProfit)}</span></div>
-      </div>
-    `;
-  }).join('');
-}
-
-// ── Calendar ─────────────────────────────────────────────────
-function buildCalendar() {
-  const container = document.getElementById('calendar');
-  const DOW_LABELS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-  // Group 90 days by calendar month
-  const months = {};
-  for (let d = 0; d < DAYS; d++) {
-    const date = addDays(START, d);
-    const key = date.getFullYear() + '-' + date.getMonth();
-    if (!months[key]) months[key] = { year: date.getFullYear(), month: date.getMonth(), days: [] };
-    months[key].days.push({ dayIndex: d, date });
-  }
-
-  container.innerHTML = Object.values(months).map(({ year, month, days }) => {
-    const monthName = new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-
-    // Build grid: start from first Sunday on or before the 1st of the month
-    const firstDate = new Date(year, month, 1);
-    const startDow = firstDate.getDay(); // 0=Sun
-
-    // We need cells from startDow offset through all days in our 90-day set for this month
-    // Build a map of date→dayIndex for this month
-    const dateMap = {};
-    days.forEach(({ dayIndex, date }) => {
-      dateMap[date.getDate()] = dayIndex;
-    });
-
-    // Determine all calendar dates in the display grid
-    const lastDate = new Date(year, month + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < startDow; i++) cells.push(null); // empty prefix
-    for (let d = 1; d <= lastDate; d++) cells.push(d);
-
-    // Pad to complete row
-    while (cells.length % 7 !== 0) cells.push(null);
-
-    const cellHtml = cells.map(d => {
-      if (d === null) return '<div class="cal-cell empty"></div>';
-
-      const dayIndex = dateMap[d]; // undefined if outside our 90-day window
-      const isToday = dayIndex === 0;
-      const inWindow = dayIndex !== undefined;
-
-      let dotHtml = '';
-      if (inWindow) {
-        dotHtml += '<div class="dot dot-green"></div>';
-        if (isEmailDay(dayIndex)) dotHtml += '<div class="dot dot-blue"></div>';
-        if (isAdDay(dayIndex))    dotHtml += '<div class="dot dot-gold"></div>';
-      }
-
-      const todayTag = isToday ? '<span class="today-tag">TODAY</span>' : '';
-      const todayClass = isToday ? ' today' : '';
-      const dimStyle = !inWindow ? 'opacity:0.3;' : '';
-
-      return `
-        <div class="cal-cell${todayClass}" style="${dimStyle}">
-          <div class="day-num">${d}${todayTag}</div>
-          <div class="cal-dots">${dotHtml}</div>
-        </div>
-      `;
-    }).join('');
-
-    return `
-      <div class="month-block">
-        <div class="month-title">${monthName}</div>
-        <div class="dow-row">${DOW_LABELS.map(l => `<div class="dow-cell">${l}</div>`).join('')}</div>
-        <div class="cal-grid">${cellHtml}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-// ── Main recalculate ─────────────────────────────────────────
-function recalculate() {
-  const { productsPerDay, boost, spend, margin } = getControls();
-
-  // Update label readouts
-  document.getElementById('lblProducts').textContent = productsPerDay;
-  document.getElementById('lblBoost').textContent = boost + '%';
-  document.getElementById('lblMargin').textContent = margin + '%';
-
-  // Build data arrays
-  const revenues = [];
-  const spends   = [];
-  for (let d = 0; d < DAYS; d++) {
-    revenues.push(dailyRevenue(d, productsPerDay, boost));
-    spends.push(spend);
-  }
-
-  // Catalogue bar chart — sample every 10 days (day 0, 10, 20 … 90)
-  const catLabels = [];
-  const catValues = [];
-  for (let d = 0; d <= DAYS; d += 10) {
-    catLabels.push('Day ' + d);
-    catValues.push(BASE_PRODUCTS + d * productsPerDay);
-  }
-
-  buildCharts(revenues, spends, catLabels, catValues);
-  buildMilestones(productsPerDay, boost, spend, margin);
-}
-
-function onCtrl() {
-  recalculate();
-}
-
-// ── Init ────────────────────────────────────────────────────
-buildCalendar();
-recalculate();
-</script>
 </body>
 </html>

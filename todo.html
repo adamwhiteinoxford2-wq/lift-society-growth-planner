@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Grind — To Do List</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --card-bg: #1a1a1a;
+  --border: #2a2a2a;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --text: #e5e7eb;
+  --muted: #6b7280;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+}
+
+.container { max-width: 700px; margin: 0 auto; }
+
+h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+
+h1 span { color: var(--gold); }
+
+.date {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+/* Progress bar */
+.progress-wrap {
+  background: var(--border);
+  border-radius: 8px;
+  height: 12px;
+  margin-bottom: 32px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, var(--gold), var(--green));
+  height: 100%;
+  width: 0%;
+  transition: width 0.6s ease;
+  border-radius: 8px;
+}
+
+.progress-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-bottom: 6px;
+}
+
+/* Groups */
+.group {
+  margin-bottom: 28px;
+}
+
+.group-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gold);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.group[data-group="learn"] .group-title { color: var(--blue); }
+
+/* Task items */
+.task {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+  user-select: none;
+}
+
+.task:hover { border-color: var(--muted); transform: translateY(-1px); }
+
+.task.done {
+  opacity: 0.5;
+  border-color: var(--green);
+}
+
+.task.done .task-label { text-decoration: line-through; }
+
+.checkbox {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--muted);
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.task.done .checkbox {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.checkbox svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.task.done .checkbox svg { opacity: 1; }
+
+.task-label {
+  font-size: 1rem;
+  font-weight: 500;
+  flex: 1;
+}
+
+/* Motivation card */
+.motivation {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.5s ease, margin 0.3s ease, padding 0.3s ease;
+  background: linear-gradient(135deg, #1a2a1a, #1a1a2a);
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  margin-bottom: 0;
+  padding: 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.motivation.show {
+  max-height: 300px;
+  margin-bottom: 8px;
+  padding: 16px;
+}
+
+.motivation .money { color: var(--green); font-weight: 700; }
+.motivation .highlight { color: var(--gold); font-weight: 600; }
+
+/* Finale overlay */
+.finale {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.finale.show { opacity: 1; pointer-events: auto; }
+
+.finale-card {
+  background: var(--card-bg);
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  padding: 40px 32px;
+  text-align: center;
+  max-width: 500px;
+  transform: scale(0.8);
+  transition: transform 0.5s ease;
+}
+
+.finale.show .finale-card { transform: scale(1); }
+
+.finale-card h2 {
+  font-size: 2rem;
+  color: var(--gold);
+  margin-bottom: 16px;
+}
+
+.finale-card p {
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 1rem;
+}
+
+.finale-card .money { color: var(--green); font-weight: 700; font-size: 1.2rem; }
+
+.finale-close {
+  margin-top: 24px;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  padding: 10px 28px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-btn {
+  display: block;
+  margin: 32px auto 0;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.reset-btn:hover { border-color: var(--muted); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Daily <span>Grind</span></h1>
+  <div class="date" id="today-date"></div>
+
+  <div class="progress-label"><span id="done-count">0</span> / <span id="total-count">0</span> tasks completed</div>
+  <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+
+  <div class="group" data-group="lift">
+    <div class="group-title">Lift Society</div>
+    <div id="lift-tasks"></div>
+  </div>
+
+  <div class="group" data-group="learn">
+    <div class="group-title">Level Up</div>
+    <div id="learn-tasks"></div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">Reset all tasks</button>
+</div>
+
+<div class="finale" id="finale" onclick="closeFinale()">
+  <div class="finale-card" onclick="event.stopPropagation()">
+    <h2>YOU CRUSHED IT</h2>
+    <p>Every single task — done. If you showed up like this every day for 60 days, you'd have <span class="money">1,500+ new designs</span> created, 600 uploaded and live, a deep understanding of email marketing and scaling strategy from 180+ hours of learning. We're talking a realistic path from £50/day to <span class="money">£200–£500/day</span> in revenue. That's <span class="money">£6,000–£15,000/month</span>. Today wasn't just a to-do list — it was a brick in the wall of something massive.</p>
+    <button class="finale-close" onclick="closeFinale()">Let's go again tomorrow</button>
+  </div>
+</div>
+
+<script>
+const TASKS = [
+  {
+    id: 'ls-upload', group: 'lift',
+    label: 'Upload 10 designs to Lift Society',
+    motivation: 'If you uploaded 10 designs every single day for 60 days, that\'s <span class="highlight">600 new products</span> in your store. With a ~5% winner rate, you\'d have around 30 designs that consistently sell. Each winner pulling in £5–£15/day means you could be adding <span class="money">£150–£450/day</span> in revenue on top of what you\'re already making. You\'re currently at ~£50/day — this one habit alone could take you to <span class="money">£200–£500/day</span>.'
+  },
+  {
+    id: 'ls-create', group: 'lift',
+    label: 'Create 25 designs for Lift Society',
+    motivation: 'Creating 25 designs a day is what keeps the pipeline full. In 60 days that\'s <span class="highlight">1,500 designs in the bank</span> — an enormous creative library to test. The stores that win in print-on-demand aren\'t the ones with one viral hit, they\'re the ones with hundreds of shots on goal. You\'re building the arsenal that funds your freedom. Without this step, the uploads dry up and growth stalls.'
+  },
+  {
+    id: 'shimmy', group: 'learn',
+    label: 'Buy a Shimmy Morris Skool course & watch 2 hours',
+    motivation: 'Two hours of focused, paid education every day for 60 days is <span class="highlight">120 hours of expert-level training</span>. You\'re not watching random YouTube — you\'re investing in structured knowledge from someone who\'s done it. A single insight about scaling ads, finding winning niches, or optimising creatives could <span class="highlight">double your ROAS overnight</span>. At your current ~£50/day, even a 50% improvement from better strategy = an extra <span class="money">£25/day</span>, or <span class="money">£750/month</span> — the course pays for itself in days.'
+  },
+  {
+    id: 'email-learn', group: 'learn',
+    label: 'Watch 1 hour of email marketing content',
+    motivation: 'One hour a day studying email marketing for 60 days = <span class="highlight">60 hours of email mastery</span>. Right now email is probably your most underleveraged channel. Mature e-commerce brands pull <span class="highlight">20–30% of total revenue from email alone</span> — no ad spend required. If you get your flows and campaigns dialled in and email grows to even 15% of revenue as you scale, that\'s an extra <span class="money">£10–£20/day</span> from a channel you fully own. That\'s <span class="money">£300–£600/month</span> of pure margin.'
+  }
+];
+
+const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+document.getElementById('today-date').textContent = today;
+
+const storageKey = 'todo-' + new Date().toISOString().slice(0, 10);
+let state = JSON.parse(localStorage.getItem(storageKey) || '{}');
+
+function render() {
+  const groups = { lift: '', learn: '' };
+  let doneCount = 0;
+
+  TASKS.forEach(t => {
+    const done = !!state[t.id];
+    if (done) doneCount++;
+
+    const motionClass = done ? 'show' : '';
+    groups[t.group] += `
+      <div class="task ${done ? 'done' : ''}" onclick="toggle('${t.id}', event)" data-id="${t.id}">
+        <div class="checkbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="task-label">${t.label}</div>
+      </div>
+      <div class="motivation ${motionClass}" data-for="${t.id}">${t.motivation}</div>
+    `;
+  });
+
+  document.getElementById('lift-tasks').innerHTML = groups.lift;
+  document.getElementById('learn-tasks').innerHTML = groups.learn;
+  document.getElementById('done-count').textContent = doneCount;
+  document.getElementById('total-count').textContent = TASKS.length;
+  document.getElementById('progress-bar').style.width = ((doneCount / TASKS.length) * 100) + '%';
+}
+
+function toggle(id, event) {
+  const wasDone = !!state[id];
+  state[id] = !wasDone;
+  localStorage.setItem(storageKey, JSON.stringify(state));
+  render();
+
+  if (!wasDone) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (rect.left + rect.width / 2) / window.innerWidth;
+    const y = (rect.top + rect.height / 2) / window.innerHeight;
+
+    confetti({ particleCount: 200, spread: 100, origin: { x, y }, colors: ['#f59e0b', '#10b981', '#a78bfa', '#60a5fa', '#f87171'], ticks: 200, gravity: 0.8 });
+    confetti({ particleCount: 100, spread: 160, origin: { x, y: y - 0.1 }, colors: ['#f59e0b', '#10b981'], ticks: 250, startVelocity: 45 });
+    confetti({ particleCount: 100, spread: 120, origin: { x, y }, colors: ['#a78bfa', '#60a5fa', '#f87171'], ticks: 200, startVelocity: 35, scalar: 1.2 });
+
+    const allDone = TASKS.every(t => state[t.id]);
+    if (allDone) {
+      setTimeout(showFinale, 600);
+    }
+  }
+}
+
+function showFinale() {
+  document.getElementById('finale').classList.add('show');
+  const duration = 5000;
+  const end = Date.now() + duration;
+  (function frame() {
+    confetti({ particleCount: 20, angle: 60, spread: 70, origin: { x: 0, y: 0.6 }, colors: ['#f59e0b', '#10b981'], startVelocity: 50 });
+    confetti({ particleCount: 20, angle: 120, spread: 70, origin: { x: 1, y: 0.6 }, colors: ['#a78bfa', '#60a5fa'], startVelocity: 50 });
+    confetti({ particleCount: 10, angle: 90, spread: 100, origin: { x: 0.5, y: 0 }, colors: ['#f87171', '#f59e0b', '#10b981'], gravity: 1.2, scalar: 1.3 });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+}
+
+function closeFinale() {
+  document.getElementById('finale').classList.remove('show');
+}
+
+function resetAll() {
+  state = {};
+  localStorage.setItem(storageKey, JSON.stringify(state));
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
