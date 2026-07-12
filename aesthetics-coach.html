@@ -282,8 +282,10 @@ const LS_KEY = 'ac_api_key';
 const LS_SESSIONS = 'ac_sessions';
 const LS_HABITS = 'ac_habits';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
-const TEXT_MODEL = 'gemini-2.5-flash';
-const IMAGE_MODEL = 'gemini-2.5-flash-image';
+// Ordered fallback chains — Google retires model ids for new API keys over time,
+// so if one returns 404 the next is tried automatically and the winner is remembered.
+const TEXT_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+const IMAGE_MODELS = ['gemini-3.1-flash-image', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'];
 
 const SLOTS = [
   { slot: 'front', icon: '🙂', title: 'Face — straight on', hint: 'Neutral expression, camera at eye level, even lighting, hair how you normally wear it.' },
@@ -427,12 +429,23 @@ function friendlyApiError(status, body) {
   return `Gemini API error (${status}). ${detail}`;
 }
 
-async function callGemini(model, parts, generationConfig) {
-  const res = await fetch(API_BASE + model + ':generateContent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey() },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig }),
-  });
+async function callGemini(models, parts, generationConfig) {
+  // Prefer the model that worked last time, then walk the fallback chain on 404.
+  const cacheKey = 'ac_model_' + models[0];
+  const cached = localStorage.getItem(cacheKey);
+  const order = cached && models.includes(cached) ? [cached, ...models.filter(m => m !== cached)] : models;
+  let res = null;
+  for (const model of order) {
+    res = await fetch(API_BASE + model + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey() },
+      body: JSON.stringify({ contents: [{ parts }], generationConfig }),
+    });
+    if (res.status === 404) continue; // model retired/unavailable for this key — try the next one
+    if (res.ok) localStorage.setItem(cacheKey, model);
+    break;
+  }
+  if (res.status === 404) throw new Error('None of the known Gemini models are available on your API key. Google may have renamed them again — this tool needs a small update.');
   if (!res.ok) throw new Error(friendlyApiError(res.status, await res.text()));
   const data = await res.json();
   const cand = data.candidates && data.candidates[0];
@@ -447,7 +460,7 @@ async function runAnalysis(photos, previousSession) {
   for (const slot of ['front', 'left', 'right', 'body']) {
     parts.push({ inline_data: { mime_type: 'image/jpeg', data: dataUrlToB64(photos[slot]) } });
   }
-  const out = await callGemini(TEXT_MODEL, parts, { responseMimeType: 'application/json', temperature: 0.6 });
+  const out = await callGemini(TEXT_MODELS, parts, { responseMimeType: 'application/json', temperature: 0.6 });
   const text = out.map(p => p.text || '').join('');
   let json;
   try {
@@ -466,7 +479,7 @@ async function generateFutureImage(sourceDataUrl, prompt) {
     { inline_data: { mime_type: 'image/jpeg', data: dataUrlToB64(sourceDataUrl) } },
     { text: 'Edit this photo of a real person. Keep it the SAME person — identical identity, bone structure, ethnicity and setting. Photorealistic, believable, no exaggeration. Apply these realistic ~6-month changes: ' + prompt },
   ];
-  const out = await callGemini(IMAGE_MODEL, parts, { responseModalities: ['TEXT', 'IMAGE'] });
+  const out = await callGemini(IMAGE_MODELS, parts, { responseModalities: ['TEXT', 'IMAGE'] });
   const imgPart = out.find(p => p.inlineData || p.inline_data);
   if (!imgPart) throw new Error('No image was generated (the model may have declined). Try regenerating.');
   const d = imgPart.inlineData || imgPart.inline_data;
