@@ -285,7 +285,7 @@ const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 // Ordered fallback chains — Google retires model ids for new API keys over time,
 // so if one returns 404 the next is tried automatically and the winner is remembered.
 const TEXT_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
-const IMAGE_MODELS = ['gemini-3.1-flash-image', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'];
+const IMAGE_MODELS = ['gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'];
 
 const SLOTS = [
   { slot: 'front', icon: '🙂', title: 'Face — straight on', hint: 'Neutral expression, camera at eye level, even lighting, hair how you normally wear it.' },
@@ -441,11 +441,15 @@ async function callGemini(models, parts, generationConfig) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey() },
       body: JSON.stringify({ contents: [{ parts }], generationConfig }),
     });
-    if (res.status === 404) continue; // model retired/unavailable for this key — try the next one
+    // 404 = model retired for this key; 429 = rate limit OR a model with no free-tier
+    // quota at all (Google reports both the same way) — either way, try the next model,
+    // since each model has its own separate quota bucket.
+    if (res.status === 404 || res.status === 429) continue;
     if (res.ok) localStorage.setItem(cacheKey, model);
     break;
   }
   if (res.status === 404) throw new Error('None of the known Gemini models are available on your API key. Google may have renamed them again — this tool needs a small update.');
+  if (res.status === 429) throw new Error('Every available model is rate-limited or has no free-tier quota on your key right now. Either wait (daily limits reset at midnight US Pacific time) or enable billing at aistudio.google.com — images cost about 4 cents each.');
   if (!res.ok) throw new Error(friendlyApiError(res.status, await res.text()));
   const data = await res.json();
   const cand = data.candidates && data.candidates[0];
