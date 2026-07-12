@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aesthetics Coach</title>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --card-bg: #1a1a1a;
+  --border: #2a2a2a;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --text: #e5e7eb;
+  --muted: #6b7280;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  padding: 24px 16px 64px;
+}
+
+.container { max-width: 760px; margin: 0 auto; }
+
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.5px; }
+.header h1 span { color: var(--gold); }
+.header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+.gear {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--muted); font-size: 1.1rem; padding: 8px 12px; cursor: pointer;
+}
+.gear:hover { border-color: var(--gold); color: var(--text); }
+
+.card {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; margin-bottom: 16px;
+}
+.card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+.card h2 .emoji { margin-right: 8px; }
+.card p.sub { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+.btn {
+  display: inline-block; background: var(--gold); color: #0d0d0d; border: none;
+  border-radius: 10px; padding: 12px 22px; font-size: 0.95rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.9; }
+.btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+.btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn.secondary:hover { border-color: var(--gold); opacity: 1; }
+.btn.small { padding: 8px 14px; font-size: 0.82rem; }
+
+input[type=text], input[type=password] {
+  width: 100%; background: #111; border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); padding: 12px 14px; font-size: 0.95rem; margin: 10px 0 14px;
+}
+input:focus { outline: none; border-color: var(--gold); }
+
+.error-box {
+  background: #2a1212; border: 1px solid var(--red); color: var(--red);
+  border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; margin: 12px 0; line-height: 1.5;
+  display: none; white-space: pre-wrap;
+}
+
+.hidden { display: none !important; }
+
+/* ---- Wizard ---- */
+.slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 16px 0; }
+@media (max-width: 560px) { .slots { grid-template-columns: 1fr; } }
+.slot {
+  background: #111; border: 2px dashed var(--border); border-radius: 12px;
+  padding: 16px; text-align: center; cursor: pointer; transition: border-color 0.15s;
+  position: relative; min-height: 190px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+}
+.slot:hover { border-color: var(--gold); }
+.slot.filled { border-style: solid; border-color: var(--green); }
+.slot .slot-icon { font-size: 2rem; }
+.slot h3 { font-size: 0.92rem; font-weight: 700; }
+.slot p { color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
+.slot img.thumb {
+  max-width: 100%; max-height: 150px; border-radius: 8px; object-fit: cover;
+}
+.slot .redo { font-size: 0.72rem; color: var(--gold); font-weight: 700; }
+
+/* ---- Tabs ---- */
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.tab {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 999px;
+  color: var(--muted); padding: 8px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.tab.active { border-color: var(--gold); color: var(--gold); }
+
+/* ---- Results ---- */
+.hero { text-align: center; padding: 28px 20px; }
+.hero .big-score { font-size: 3rem; font-weight: 800; color: var(--gold); line-height: 1; }
+.hero .of { color: var(--muted); font-size: 1rem; font-weight: 600; }
+.hero p { margin-top: 12px; color: var(--text); font-size: 0.92rem; line-height: 1.6; }
+
+.strengths { border-color: #14532d; }
+.strengths h2 { color: var(--green); }
+.strengths li { margin: 6px 0 6px 18px; font-size: 0.9rem; line-height: 1.5; }
+
+.cat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cat-head .score-num { font-weight: 800; color: var(--gold); font-size: 1.05rem; }
+.score-bar { height: 8px; background: #111; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+.score-bar > div { height: 100%; background: linear-gradient(90deg, var(--gold), #fbbf24); border-radius: 999px; }
+.obs { color: var(--muted); font-size: 0.87rem; line-height: 1.55; margin-bottom: 10px; }
+.recs li { margin: 7px 0 7px 18px; font-size: 0.88rem; line-height: 1.5; }
+.timeframe {
+  display: inline-block; margin-top: 10px; font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px; color: var(--blue);
+  background: #0c1e35; border: 1px solid var(--blue); border-radius: 6px; padding: 4px 10px;
+}
+.progress-notes { border-color: var(--purple); }
+.progress-notes h2 { color: var(--purple); }
+
+/* ---- Before/After slider ---- */
+.ba { position: relative; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; background:#111; }
+.ba img { display: block; width: 100%; pointer-events: none; }
+.ba .before-wrap { position: absolute; inset: 0; overflow: hidden; }
+.ba .before-wrap img { position: absolute; top: 0; left: 0; height: 100%; width: auto; max-width: none; }
+.ba .handle {
+  position: absolute; top: 0; bottom: 0; width: 3px; background: var(--gold); cursor: ew-resize;
+}
+.ba .handle::after {
+  content: '◂ ▸'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: var(--gold); color: #0d0d0d; font-size: 0.7rem; font-weight: 800;
+  padding: 6px 8px; border-radius: 999px; white-space: nowrap;
+}
+.ba .label {
+  position: absolute; top: 10px; font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.5px; background: rgba(0,0,0,0.65); padding: 4px 10px; border-radius: 6px;
+}
+.ba .label.l { left: 10px; } .ba .label.r { right: 10px; color: var(--gold); }
+
+/* ---- Habits ---- */
+.habit-row {
+  display: flex; align-items: center; gap: 14px; background: #111;
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+  cursor: pointer;
+}
+.habit-row.done { border-color: var(--green); }
+.habit-check {
+  width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0;
+}
+.habit-row.done .habit-check { background: var(--green); border-color: var(--green); color: #0d0d0d; font-weight: 800; }
+.habit-info { flex: 1; }
+.habit-info h3 { font-size: 0.9rem; font-weight: 700; }
+.habit-info p { color: var(--muted); font-size: 0.76rem; margin-top: 3px; line-height: 1.4; }
+.habit-streak { font-size: 0.8rem; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.perfect-banner {
+  text-align: center; font-size: 0.88rem; font-weight: 700; color: var(--gold);
+  padding: 10px; background: #1a1200; border: 1px solid var(--gold); border-radius: 10px; margin-bottom: 14px;
+}
+
+/* ---- Progress ---- */
+.spark-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.spark-row .spark-label { width: 170px; font-size: 0.82rem; color: var(--muted); flex-shrink: 0; }
+.spark-row svg { flex: 1; height: 34px; }
+.spark-row .spark-delta { font-size: 0.82rem; font-weight: 700; width: 52px; text-align: right; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.compare-grid figure { text-align: center; }
+.compare-grid img { width: 100%; border-radius: 10px; }
+.compare-grid figcaption { font-size: 0.72rem; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.session-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.session-item:last-child { border-bottom: none; }
+.session-item .s-score { color: var(--gold); font-weight: 700; }
+
+/* ---- Loading ---- */
+.loading { text-align: center; padding: 48px 20px; }
+.spinner {
+  width: 44px; height: 44px; border: 4px solid var(--border); border-top-color: var(--gold);
+  border-radius: 50%; margin: 0 auto 18px; animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading p { color: var(--muted); font-size: 0.9rem; }
+
+.footer-note { color: var(--muted); font-size: 0.75rem; margin-top: 26px; text-align: center; line-height: 1.6; }
+.pill-note {
+  font-size: 0.75rem; color: var(--muted); background: #111; border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px; line-height: 1.5; margin-top: 12px;
+}
+.top-actions { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div>
+      <h1>Aesthetics <span>Coach</span></h1>
+      <p>Evidence-based looks optimisation — private to this browser</p>
+    </div>
+    <button class="gear" id="btn-settings" title="API key settings">⚙</button>
+  </div>
+
+  <div class="error-box" id="global-error"></div>
+
+  <!-- ============ SETUP VIEW ============ -->
+  <section id="view-setup" class="hidden">
+    <div class="card">
+      <h2><span class="emoji">🔑</span>Connect Gemini (free)</h2>
+      <p class="sub">
+        This tool uses Google's Gemini AI to analyse your photos and generate your "future you" image.
+        You need a free API key — takes about a minute:
+      </p>
+      <ol style="margin: 12px 0 4px 20px; font-size: 0.87rem; line-height: 1.9; color: var(--text);">
+        <li>Go to <a href="https://aistudio.google.com/apikey" target="_blank" style="color: var(--gold);">aistudio.google.com/apikey</a> and sign in with Google</li>
+        <li>Click <strong>Create API key</strong></li>
+        <li>Copy it and paste it below</li>
+      </ol>
+      <input type="password" id="input-key" placeholder="Paste your Gemini API key (AIza...)">
+      <button class="btn" id="btn-save-key">Save & continue</button>
+      <div class="pill-note">
+        🔒 Your key and photos never leave your device except to go directly to Google's API.
+        Nothing is uploaded to any other server. Everything is stored only in this browser.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WIZARD VIEW ============ -->
+  <section id="view-wizard" class="hidden">
+    <div class="card">
+      <h2><span class="emoji">📸</span><span id="wizard-title">Your photos</span></h2>
+      <p class="sub">
+        Four photos, taken in good natural light with no filters. Honest photos in = useful advice out.
+      </p>
+      <div class="slots" id="slots"></div>
+      <button class="btn" id="btn-analyze" disabled>Analyze my photos</button>
+      <button class="btn secondary" id="btn-cancel-wizard" style="margin-left:8px;">Cancel</button>
+      <div class="error-box" id="wizard-error"></div>
+    </div>
+  </section>
+
+  <!-- ============ LOADING VIEW ============ -->
+  <section id="view-loading" class="hidden">
+    <div class="card loading">
+      <div class="spinner"></div>
+      <p id="loading-text">Analysing your photos…</p>
+    </div>
+  </section>
+
+  <!-- ============ MAIN VIEW ============ -->
+  <section id="view-main" class="hidden">
+    <div class="top-actions">
+      <button class="btn small secondary" id="btn-checkin">📸 New check-in</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="results">Results</button>
+      <button class="tab" data-tab="future">Future You</button>
+      <button class="tab" data-tab="habits">Habits</button>
+      <button class="tab" data-tab="progress">Progress</button>
+    </div>
+    <div id="tab-results"></div>
+    <div id="tab-future" class="hidden"></div>
+    <div id="tab-habits" class="hidden"></div>
+    <div id="tab-progress" class="hidden"></div>
+  </section>
+
+  <div class="footer-note">
+    Grounded in published attractiveness research (facial adiposity, skin health, shoulder-to-waist ratio, sleep &amp; appearance studies).<br>
+    Advice covers training, nutrition, grooming, skincare, style and posture only — the stuff you can actually control.
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ================= Constants ================= */
+const LS_KEY = 'ac_api_key';
+const LS_SESSIONS = 'ac_sessions';
+const LS_HABITS = 'ac_habits';
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const TEXT_MODEL = 'gemini-2.5-flash';
+const IMAGE_MODEL = 'gemini-2.5-flash-image';
+
+const SLOTS = [
+  { slot: 'front', icon: '🙂', title: 'Face — straight on', hint: 'Neutral expression, camera at eye level, even lighting, hair how you normally wear it.' },
+  { slot: 'left',  icon: '↩️', title: 'Face — looking left', hint: 'Turn your head to the left so your right side profile shows. Same lighting.' },
+  { slot: 'right', icon: '↪️', title: 'Face — looking right', hint: 'Turn your head to the right so your left side profile shows. Same lighting.' },
+  { slot: 'body',  icon: '🏋️', title: 'Physique — full body', hint: 'Front-on, whole body in frame. Fitted clothing or shirtless. Relaxed, not flexed.' },
+];
+
+const CATEGORY_META = {
+  facial_structure: '🦴', skin: '✨', hair_grooming: '💈', physique: '💪', style: '👔'
+};
+
+/* ================= Analysis prompt ================= */
+function buildAnalysisPrompt(previousSession) {
+  let followUp = '';
+  if (previousSession) {
+    const prevScores = previousSession.analysis.categories
+      .map(c => `${c.name}: ${c.score}/10`).join(', ');
+    followUp = `
+THIS IS A FOLLOW-UP CHECK-IN. The user was previously analysed on ${previousSession.date.slice(0,10)} with these scores:
+Overall ${previousSession.analysis.overall.score}/10 — ${prevScores}.
+Compare the new photos against those scores honestly. In the "progress_notes" field, describe specific visible changes (or lack of them) since last time. Adjust scores up or down based only on what you actually see.`;
+  }
+
+  return `You are an evidence-based aesthetics coach for men. You will receive 4 photos of the same person:
+Photo 1: face, straight on. Photo 2: face, looking left. Photo 3: face, looking right. Photo 4: full-body physique.
+
+Analyse them against the published attractiveness research:
+- FACIAL LEANNESS & STRUCTURE: facial adiposity is the single strongest controllable facial factor — lower facial fat unmasks the jawline and bone structure. Assess facial leanness, jawline definition, symmetry cues visible across the three angles.
+- SKIN QUALITY: clear, evenly-coloured, healthy skin strongly signals health and amplifies bone structure. Look for acne, texture, dark under-eye circles, dullness, redness.
+- HAIR & GROOMING: the haircut frames the face and can visually sharpen proportions (add height for round faces, etc.). Assess whether the current cut suits his face shape, plus eyebrows and facial hair.
+- PHYSIQUE: women rate the V-taper highest — broad shoulders relative to waist (waist-to-chest ratio near 0.7), muscle mass in the healthy range, moderate body fat. Assess frame, shoulder-to-waist ratio, visible muscle, body fat level, posture.
+- STYLE & PRESENTATION: clothing fit (most important), colours vs his skin tone/contrast, posture, overall presentation in the photos.
+${followUp}
+STRICT RULES:
+1. Be honest and calibrated — do not inflate scores, and do not default everything to 5. Use the full range.
+2. Lead with genuine strengths. Find real ones.
+3. Every recommendation must be CONCRETE and actionable ("ask your barber for a mid-fade with a textured crop on top to add height and balance your face shape" — never "get a better haircut").
+4. Only recommend controllable, health-first interventions: training, nutrition, sleep, skincare, grooming, haircut, style, posture. NEVER suggest surgery, fillers, drugs, or extreme dieting.
+5. daily_habits: 5 to 8 habits, each doable every single day, each tied to the biggest gaps you saw. Include evidence-backed basics where relevant: 7–9h sleep, ~2L water, resistance training, cleanser+moisturiser+SPF, posture work.
+6. future_you prompts: describe this SAME person after ~6 months of following your advice. Realistic natural progress only — same identity, same bone structure, no exaggeration. Face prompt: leaner face, the exact hairstyle you recommended, clearer skin, well-groomed. Body prompt: ~6 months of consistent lifting and nutrition — noticeably improved but believable.
+
+Return ONLY valid JSON matching exactly this schema:
+{
+  "overall": { "score": <number 1-10, one decimal>, "summary": "<2-3 sentence honest overall read>" },
+  "strengths": ["<specific strength>", ...],
+  "categories": [
+    { "id": "facial_structure", "name": "Facial leanness & structure", "score": <1-10>, "observations": "<what you see>", "recommendations": ["<concrete action>", ...], "timeframe": "<e.g. 8-12 weeks>" },
+    { "id": "skin", "name": "Skin quality", ... },
+    { "id": "hair_grooming", "name": "Hair & grooming", ... },
+    { "id": "physique", "name": "Physique", ... },
+    { "id": "style", "name": "Style & presentation", ... }
+  ],
+  "daily_habits": [ { "id": "<short_id>", "label": "<habit>", "why": "<one line why>" }, ... ],
+  "future_you": { "face_prompt": "<image-edit prompt>", "body_prompt": "<image-edit prompt>" },
+  "progress_notes": "<only for follow-up check-ins, else empty string>"
+}`;
+}
+
+/* ================= Date (dev-overridable) ================= */
+function todayStr() {
+  const o = localStorage.getItem('ac_devdate');
+  if (o) return o;
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/* ================= Storage: localStorage ================= */
+function getSessions() { return JSON.parse(localStorage.getItem(LS_SESSIONS) || '[]'); }
+function saveSessions(s) { localStorage.setItem(LS_SESSIONS, JSON.stringify(s)); }
+function getHabitState() { return JSON.parse(localStorage.getItem(LS_HABITS) || '{"habits":[],"checks":{}}'); }
+function saveHabitState(h) { localStorage.setItem(LS_HABITS, JSON.stringify(h)); }
+
+/* ================= Storage: IndexedDB (photos) ================= */
+let dbPromise = null;
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open('aesthetics-coach', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'key' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function idbPut(key, dataUrl) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').put({ key, dataUrl });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbGet(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('photos').objectStore('photos').get(key);
+    req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/* ================= Image utils ================= */
+function fileToDataUrl(file, maxDim = 1024, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width: w, height: h } = img;
+      if (Math.max(w, h) > maxDim) {
+        const s = maxDim / Math.max(w, h);
+        w = Math.round(w * s); h = Math.round(h * s);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image file.')); };
+    img.src = url;
+  });
+}
+function dataUrlToB64(dataUrl) { return dataUrl.split(',')[1]; }
+
+/* ================= Gemini API ================= */
+function apiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+function friendlyApiError(status, body) {
+  if (status === 400 || status === 403) return 'Your API key was rejected by Google. Open ⚙ settings and check the key.';
+  if (status === 429) return 'You\'ve hit the free-tier rate limit. Wait a minute (or a day, if you\'ve used a lot today) and try again.';
+  if (status === 503) return 'Gemini is overloaded right now. Try again in a moment.';
+  let detail = '';
+  try { detail = JSON.parse(body).error.message; } catch (e) { /* raw body not JSON */ }
+  return `Gemini API error (${status}). ${detail}`;
+}
+
+async function callGemini(model, parts, generationConfig) {
+  const res = await fetch(API_BASE + model + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey() },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig }),
+  });
+  if (!res.ok) throw new Error(friendlyApiError(res.status, await res.text()));
+  const data = await res.json();
+  const cand = data.candidates && data.candidates[0];
+  if (!cand || !cand.content || !cand.content.parts) {
+    throw new Error('Gemini returned no result' + (cand && cand.finishReason ? ` (reason: ${cand.finishReason})` : '') + '. Try again.');
+  }
+  return cand.content.parts;
+}
+
+async function runAnalysis(photos, previousSession) {
+  const parts = [{ text: buildAnalysisPrompt(previousSession) }];
+  for (const slot of ['front', 'left', 'right', 'body']) {
+    parts.push({ inline_data: { mime_type: 'image/jpeg', data: dataUrlToB64(photos[slot]) } });
+  }
+  const out = await callGemini(TEXT_MODEL, parts, { responseMimeType: 'application/json', temperature: 0.6 });
+  const text = out.map(p => p.text || '').join('');
+  let json;
+  try {
+    json = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```\s*$/, ''));
+  } catch (e) {
+    throw new Error('Gemini returned a malformed analysis. Try again.');
+  }
+  if (!json.overall || !Array.isArray(json.categories) || !Array.isArray(json.daily_habits)) {
+    throw new Error('Gemini returned an incomplete analysis. Try again.');
+  }
+  return json;
+}
+
+async function generateFutureImage(sourceDataUrl, prompt) {
+  const parts = [
+    { inline_data: { mime_type: 'image/jpeg', data: dataUrlToB64(sourceDataUrl) } },
+    { text: 'Edit this photo of a real person. Keep it the SAME person — identical identity, bone structure, ethnicity and setting. Photorealistic, believable, no exaggeration. Apply these realistic ~6-month changes: ' + prompt },
+  ];
+  const out = await callGemini(IMAGE_MODEL, parts, { responseModalities: ['TEXT', 'IMAGE'] });
+  const imgPart = out.find(p => p.inlineData || p.inline_data);
+  if (!imgPart) throw new Error('No image was generated (the model may have declined). Try regenerating.');
+  const d = imgPart.inlineData || imgPart.inline_data;
+  return 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data;
+}
+
+/* ================= View routing ================= */
+const VIEWS = ['setup', 'wizard', 'loading', 'main'];
+function show(view) {
+  VIEWS.forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== view));
+}
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+
+/* ================= Wizard ================= */
+const wizardPhotos = {}; // slot -> dataUrl
+
+function renderWizard() {
+  const sessions = getSessions();
+  document.getElementById('wizard-title').textContent =
+    sessions.length ? 'Check-in #' + (sessions.length + 1) + ' — new photos' : 'Your photos';
+  document.getElementById('btn-cancel-wizard').classList.toggle('hidden', sessions.length === 0);
+
+  const holder = document.getElementById('slots');
+  holder.innerHTML = '';
+  SLOTS.forEach(cfg => {
+    const div = document.createElement('div');
+    div.className = 'slot' + (wizardPhotos[cfg.slot] ? ' filled' : '');
+    div.innerHTML = wizardPhotos[cfg.slot]
+      ? `<img class="thumb" src="${wizardPhotos[cfg.slot]}" alt="${cfg.title}"><span class="redo">tap to retake</span>`
+      : `<div class="slot-icon">${cfg.icon}</div><h3>${cfg.title}</h3><p>${cfg.hint}</p>`;
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
+    input.addEventListener('change', async () => {
+      if (!input.files[0]) return;
+      try {
+        wizardPhotos[cfg.slot] = await fileToDataUrl(input.files[0]);
+        showError('wizard-error', '');
+      } catch (e) { showError('wizard-error', e.message); }
+      renderWizard();
+    });
+    div.appendChild(input);
+    div.addEventListener('click', () => input.click());
+    holder.appendChild(div);
+  });
+  document.getElementById('btn-analyze').disabled = !SLOTS.every(c => wizardPhotos[c.slot]);
+}
+
+async function analyze() {
+  const sessions = getSessions();
+  const prev = sessions.length ? sessions[sessions.length - 1] : null;
+  show('loading');
+  document.getElementById('loading-text').textContent = 'Analysing your photos against the research… (~20s)';
+  try {
+    const analysis = await runAnalysis(wizardPhotos, prev);
+    const id = 's' + Date.now();
+    const session = { id, date: new Date().toISOString(), analysis };
+    for (const slot of ['front', 'left', 'right', 'body']) {
+      await idbPut(id + ':' + slot, wizardPhotos[slot]);
+    }
+    sessions.push(session);
+    saveSessions(sessions);
+    mergeHabits(analysis.daily_habits);
+    Object.keys(wizardPhotos).forEach(k => delete wizardPhotos[k]);
+    enterMain('results');
+  } catch (e) {
+    show('wizard');
+    showError('wizard-error', e.message);
+  }
+}
+
+/* ================= Habits ================= */
+function mergeHabits(newHabits) {
+  const st = getHabitState();
+  st.habits = newHabits; // checks history is keyed by date+id so it survives the swap
+  saveHabitState(st);
+}
+
+function habitStreak(st, habitId) {
+  const today = todayStr();
+  let day = (st.checks[today] && st.checks[today][habitId]) ? today : addDays(today, -1);
+  let streak = 0;
+  while (st.checks[day] && st.checks[day][habitId]) { streak++; day = addDays(day, -1); }
+  return streak;
+}
+
+function perfectDays(st) {
+  if (!st.habits.length) return 0;
+  return Object.keys(st.checks).filter(d => st.habits.every(h => st.checks[d][h.id])).length;
+}
+
+function renderHabits() {
+  const st = getHabitState();
+  const today = todayStr();
+  const holder = document.getElementById('tab-habits');
+  if (!st.habits.length) {
+    holder.innerHTML = '<div class="card"><p class="sub">Run an analysis first — your personalised daily habits will appear here.</p></div>';
+    return;
+  }
+  const pd = perfectDays(st);
+  let html = `<div class="card"><h2><span class="emoji">✅</span>Today's habits <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">— ${today}</span></h2>`;
+  if (pd > 0) html += `<div class="perfect-banner">🔥 ${pd} perfect day${pd === 1 ? '' : 's'} — every habit done</div>`;
+  html += '<div id="habit-list"></div><p class="sub" style="margin-top:10px;">Tap a habit to check it off. Streaks count consecutive days.</p></div>';
+  holder.innerHTML = html;
+
+  const list = holder.querySelector('#habit-list');
+  st.habits.forEach(h => {
+    const done = !!(st.checks[today] && st.checks[today][h.id]);
+    const streak = habitStreak(st, h.id);
+    const row = document.createElement('div');
+    row.className = 'habit-row' + (done ? ' done' : '');
+    row.innerHTML = `<div class="habit-check">${done ? '✓' : ''}</div>
+      <div class="habit-info"><h3>${escapeHtml(h.label)}</h3><p>${escapeHtml(h.why || '')}</p></div>
+      <div class="habit-streak">${streak > 0 ? '🔥 ' + streak : ''}</div>`;
+    row.addEventListener('click', () => {
+      const s = getHabitState();
+      const t = todayStr();
+      s.checks[t] = s.checks[t] || {};
+      s.checks[t][h.id] = !s.checks[t][h.id];
+      if (!s.checks[t][h.id]) delete s.checks[t][h.id];
+      saveHabitState(s);
+      renderHabits();
+    });
+    list.appendChild(row);
+  });
+}
+
+/* ================= Results ================= */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderResults() {
+  const sessions = getSessions();
+  const holder = document.getElementById('tab-results');
+  if (!sessions.length) { holder.innerHTML = ''; return; }
+  const a = sessions[sessions.length - 1].analysis;
+
+  let html = `<div class="card hero">
+    <div class="big-score">${escapeHtml(a.overall.score)}<span class="of"> / 10</span></div>
+    <p>${escapeHtml(a.overall.summary)}</p>
+  </div>`;
+
+  if (a.progress_notes) {
+    html += `<div class="card progress-notes"><h2><span class="emoji">📈</span>Since your last check-in</h2>
+      <p class="sub" style="color:var(--text);">${escapeHtml(a.progress_notes)}</p></div>`;
+  }
+
+  html += `<div class="card strengths"><h2><span class="emoji">💪</span>What's already working</h2><ul>` +
+    a.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('') + '</ul></div>';
+
+  a.categories.forEach(cat => {
+    const pct = Math.max(0, Math.min(100, (cat.score / 10) * 100));
+    html += `<div class="card">
+      <div class="cat-head"><h2><span class="emoji">${CATEGORY_META[cat.id] || '🔹'}</span>${escapeHtml(cat.name)}</h2>
+        <span class="score-num">${escapeHtml(cat.score)}/10</span></div>
+      <div class="score-bar"><div style="width:${pct}%"></div></div>
+      <p class="obs">${escapeHtml(cat.observations)}</p>
+      <ul class="recs">${(cat.recommendations || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+      ${cat.timeframe ? `<span class="timeframe">⏱ ${escapeHtml(cat.timeframe)}</span>` : ''}
+    </div>`;
+  });
+
+  holder.innerHTML = html;
+}
+
+/* ================= Future You ================= */
+function makeSlider(beforeUrl, afterUrl, caption) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="ba">
+      <img class="after-img" src="${afterUrl}" alt="after">
+      <div class="before-wrap"><img src="${beforeUrl}" alt="before"></div>
+      <div class="handle"></div>
+      <span class="label l">Now</span><span class="label r">Future you</span>
+    </div>
+    <p class="sub" style="margin-top:8px;text-align:center;">${escapeHtml(caption)}</p>`;
+  const ba = wrap.querySelector('.ba');
+  const beforeWrap = wrap.querySelector('.before-wrap');
+  const beforeImg = beforeWrap.querySelector('img');
+  const handle = wrap.querySelector('.handle');
+
+  function setPos(pct) {
+    pct = Math.max(2, Math.min(98, pct));
+    beforeWrap.style.width = pct + '%';
+    handle.style.left = pct + '%';
+  }
+  // before image must render at full container width even though its wrapper is clipped
+  function sizeBefore() { beforeImg.style.width = ba.clientWidth + 'px'; }
+  new ResizeObserver(sizeBefore).observe(ba);
+  setPos(50);
+
+  function onMove(clientX) {
+    const r = ba.getBoundingClientRect();
+    setPos(((clientX - r.left) / r.width) * 100);
+  }
+  ba.addEventListener('pointerdown', e => {
+    ba.setPointerCapture(e.pointerId);
+    onMove(e.clientX);
+    const mv = ev => onMove(ev.clientX);
+    const up = () => { ba.removeEventListener('pointermove', mv); ba.removeEventListener('pointerup', up); };
+    ba.addEventListener('pointermove', mv);
+    ba.addEventListener('pointerup', up);
+  });
+  return wrap;
+}
+
+async function renderFuture() {
+  const sessions = getSessions();
+  const holder = document.getElementById('tab-future');
+  if (!sessions.length) { holder.innerHTML = ''; return; }
+  const session = sessions[sessions.length - 1];
+  holder.innerHTML = '';
+
+  const intro = document.createElement('div');
+  intro.className = 'card';
+  intro.innerHTML = `<h2><span class="emoji">🔮</span>Future you</h2>
+    <p class="sub">AI-edited versions of your own photos showing realistic results after ~6 months of following your plan. Same you — just consistent habits.</p>
+    <div style="margin-top:12px;"><button class="btn" id="btn-gen-future">Show me what's possible</button>
+    <button class="btn secondary small hidden" id="btn-regen-future" style="margin-left:8px;">↻ Regenerate</button></div>
+    <div class="error-box" id="future-error"></div>
+    <div class="loading hidden" id="future-loading"><div class="spinner"></div><p>Generating your future self… (~15s per image)</p></div>`;
+  holder.appendChild(intro);
+
+  const results = document.createElement('div');
+  holder.appendChild(results);
+
+  async function showSaved() {
+    const [ff, fb, front, body] = await Promise.all([
+      idbGet(session.id + ':future_face'), idbGet(session.id + ':future_body'),
+      idbGet(session.id + ':front'), idbGet(session.id + ':body'),
+    ]);
+    results.innerHTML = '';
+    if (ff && front) { const c = document.createElement('div'); c.className = 'card'; c.appendChild(makeSlider(front, ff, 'Drag the handle — face after ~6 months')); results.appendChild(c); }
+    if (fb && body) { const c = document.createElement('div'); c.className = 'card'; c.appendChild(makeSlider(body, fb, 'Drag the handle — physique after ~6 months')); results.appendChild(c); }
+    const has = !!(ff || fb);
+    intro.querySelector('#btn-gen-future').classList.toggle('hidden', has);
+    intro.querySelector('#btn-regen-future').classList.toggle('hidden', !has);
+    return has;
+  }
+
+  async function generate() {
+    showError('future-error', '');
+    intro.querySelector('#btn-gen-future').classList.add('hidden');
+    intro.querySelector('#btn-regen-future').classList.add('hidden');
+    intro.querySelector('#future-loading').classList.remove('hidden');
+    try {
+      const fp = session.analysis.future_you || {};
+      const front = await idbGet(session.id + ':front');
+      const body = await idbGet(session.id + ':body');
+      if (front && fp.face_prompt) await idbPut(session.id + ':future_face', await generateFutureImage(front, fp.face_prompt));
+      if (body && fp.body_prompt) await idbPut(session.id + ':future_body', await generateFutureImage(body, fp.body_prompt));
+    } catch (e) {
+      showError('future-error', e.message);
+    }
+    intro.querySelector('#future-loading').classList.add('hidden');
+    const has = await showSaved();
+    if (!has) intro.querySelector('#btn-gen-future').classList.remove('hidden');
+  }
+
+  intro.querySelector('#btn-gen-future').addEventListener('click', generate);
+  intro.querySelector('#btn-regen-future').addEventListener('click', generate);
+  await showSaved();
+}
+
+/* ================= Progress ================= */
+function sparkline(values, min, max) {
+  const w = 200, h = 30, pad = 3;
+  const pts = values.map((v, i) => {
+    const x = values.length === 1 ? w / 2 : pad + (i / (values.length - 1)) * (w - 2 * pad);
+    const y = h - pad - ((v - min) / (max - min || 1)) * (h - 2 * pad);
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  });
+  const last = pts[pts.length - 1].split(',');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--gold)"/></svg>`;
+}
+
+async function renderProgress() {
+  const sessions = getSessions();
+  const holder = document.getElementById('tab-progress');
+  if (!sessions.length) { holder.innerHTML = ''; return; }
+
+  let html = '<div class="card"><h2><span class="emoji">📅</span>Check-ins</h2>';
+  sessions.forEach((s, i) => {
+    html += `<div class="session-item"><span>#${i + 1} — ${s.date.slice(0, 10)}</span><span class="s-score">${escapeHtml(s.analysis.overall.score)}/10</span></div>`;
+  });
+  html += '</div>';
+
+  if (sessions.length >= 2) {
+    html += '<div class="card"><h2><span class="emoji">📈</span>Score trends</h2>';
+    const rows = [{ label: 'Overall', get: s => Number(s.analysis.overall.score) }]
+      .concat((sessions[0].analysis.categories || []).map(c => ({
+        label: c.name, get: s => { const m = (s.analysis.categories || []).find(x => x.id === c.id); return m ? Number(m.score) : null; }
+      })));
+    rows.forEach(r => {
+      const vals = sessions.map(r.get).filter(v => v !== null && !isNaN(v));
+      if (vals.length < 2) return;
+      const delta = vals[vals.length - 1] - vals[0];
+      const col = delta > 0 ? 'var(--green)' : delta < 0 ? 'var(--red)' : 'var(--muted)';
+      html += `<div class="spark-row"><span class="spark-label">${escapeHtml(r.label)}</span>${sparkline(vals, 1, 10)}
+        <span class="spark-delta" style="color:${col}">${delta > 0 ? '+' : ''}${delta.toFixed(1)}</span></div>`;
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="card"><p class="sub">Do another check-in in a few weeks to unlock score trends and photo comparisons. Consistency wins.</p></div>';
+  }
+
+  holder.innerHTML = html;
+
+  if (sessions.length >= 2) {
+    const first = sessions[0], latest = sessions[sessions.length - 1];
+    for (const [slot, label] of [['front', 'Face'], ['body', 'Physique']]) {
+      const [a, b] = await Promise.all([idbGet(first.id + ':' + slot), idbGet(latest.id + ':' + slot)]);
+      if (!a || !b) continue;
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2><span class="emoji">🆚</span>${label}: first vs latest</h2>
+        <div class="compare-grid">
+          <figure><img src="${a}" alt="first"><figcaption>${first.date.slice(0, 10)}</figcaption></figure>
+          <figure><img src="${b}" alt="latest"><figcaption>${latest.date.slice(0, 10)}</figcaption></figure>
+        </div>`;
+      holder.appendChild(card);
+    }
+  }
+}
+
+/* ================= Tabs & main ================= */
+function enterMain(tab) {
+  show('main');
+  switchTab(tab || 'results');
+}
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  ['results', 'future', 'habits', 'progress'].forEach(t =>
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  if (name === 'results') renderResults();
+  if (name === 'future') renderFuture();
+  if (name === 'habits') renderHabits();
+  if (name === 'progress') renderProgress();
+}
+
+/* ================= Boot & events ================= */
+document.getElementById('btn-save-key').addEventListener('click', () => {
+  const k = document.getElementById('input-key').value.trim();
+  if (!k) { showError('global-error', 'Paste your API key first.'); return; }
+  localStorage.setItem(LS_KEY, k);
+  showError('global-error', '');
+  boot();
+});
+
+document.getElementById('btn-settings').addEventListener('click', () => {
+  const k = prompt('Gemini API key (stored only in this browser):', apiKey());
+  if (k !== null) {
+    if (k.trim()) localStorage.setItem(LS_KEY, k.trim());
+    else localStorage.removeItem(LS_KEY);
+    boot();
+  }
+});
+
+document.getElementById('btn-analyze').addEventListener('click', analyze);
+document.getElementById('btn-cancel-wizard').addEventListener('click', () => enterMain('results'));
+document.getElementById('btn-checkin').addEventListener('click', () => {
+  Object.keys(wizardPhotos).forEach(k => delete wizardPhotos[k]);
+  renderWizard();
+  show('wizard');
+});
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+function boot() {
+  if (!apiKey()) { show('setup'); return; }
+  if (!getSessions().length) { renderWizard(); show('wizard'); return; }
+  enterMain('results');
+}
+boot();
+
+/* ================= Dev hooks (testing only) ================= */
+window.AC_DEV = {
+  setToday(d) { d ? localStorage.setItem('ac_devdate', d) : localStorage.removeItem('ac_devdate'); renderHabits(); },
+  reset() { localStorage.removeItem(LS_SESSIONS); localStorage.removeItem(LS_HABITS); location.reload(); },
+  async mockSession() {
+    const mk = c => { const cv = document.createElement('canvas'); cv.width = cv.height = 400; const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 400, 400); x.fillStyle = '#fff'; x.font = '30px sans-serif'; x.fillText('test', 160, 200); return cv.toDataURL('image/jpeg', 0.8); };
+    const analysis = {
+      overall: { score: 6.4, summary: 'Solid foundation with clear quick wins in skin routine and haircut. Physique base is decent; a proper cut would reveal the frame.' },
+      strengths: ['Good natural frame with wide clavicles', 'Strong hairline and thick hair', 'Symmetric features across all three angles'],
+      categories: [
+        { id: 'facial_structure', name: 'Facial leanness & structure', score: 6, observations: 'Some facial adiposity is softening the jawline; underlying structure looks good.', recommendations: ['Cut to ~12-15% body fat via a 300-500 kcal daily deficit', 'Chew evenly on both sides'], timeframe: '8-12 weeks' },
+        { id: 'skin', name: 'Skin quality', score: 5, observations: 'Mild texture and under-eye darkness.', recommendations: ['AM: gentle cleanser + moisturiser + SPF 30', 'PM: cleanser + adapalene 0.1% twice weekly, building up'], timeframe: '6-10 weeks' },
+        { id: 'hair_grooming', name: 'Hair & grooming', score: 6, observations: 'Current cut hides the forehead and rounds the face.', recommendations: ['Ask for a mid-fade with textured crop, keep 5-7cm on top for height'], timeframe: 'Next haircut' },
+        { id: 'physique', name: 'Physique', score: 6, observations: 'Decent base, shoulder-to-waist ratio can improve significantly.', recommendations: ['3x/week upper-lower split prioritising lateral raises, overhead press, pull-ups', '1.6-2.2g protein per kg daily'], timeframe: '12-24 weeks' },
+        { id: 'style', name: 'Style & presentation', score: 5, observations: 'Clothing fit is loose, hiding the frame.', recommendations: ['Size down tops so shoulder seams sit on the shoulder bone', 'Slightly tapered trousers'], timeframe: 'Immediate' },
+      ],
+      daily_habits: [
+        { id: 'sleep', label: 'Sleep 7–9 hours', why: 'Sleep-restricted faces are rated measurably less attractive.' },
+        { id: 'water', label: 'Drink ~2L water', why: 'Improved skin hydration and elasticity in 30 days in studies.' },
+        { id: 'skincare', label: 'AM + PM skincare routine', why: 'Clear skin amplifies bone structure.' },
+        { id: 'train', label: 'Train or walk 10k steps', why: 'Drives the body-fat cut and V-taper.' },
+        { id: 'posture', label: '2-min posture reset', why: 'Posture alone raises perceived attractiveness.' },
+      ],
+      future_you: { face_prompt: 'Leaner face with defined jawline, mid-fade textured crop haircut, clear even skin.', body_prompt: 'Six months of consistent training: broader shoulders, visibly leaner waist, natural believable progress.' },
+      progress_notes: '',
+    };
+    const id = 's' + Date.now();
+    await idbPut(id + ':front', mk('#335')); await idbPut(id + ':left', mk('#353'));
+    await idbPut(id + ':right', mk('#533')); await idbPut(id + ':body', mk('#355'));
+    const ss = getSessions(); ss.push({ id, date: new Date().toISOString(), analysis });
+    saveSessions(ss); mergeHabits(analysis.daily_habits); enterMain('results');
+  },
+};
+</script>
+</body>
+</html>
