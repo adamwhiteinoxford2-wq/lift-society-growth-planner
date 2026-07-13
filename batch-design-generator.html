@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch Design Generator</title>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --card-bg: #1a1a1a;
+  --border: #2a2a2a;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --text: #e5e7eb;
+  --muted: #6b7280;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  padding: 24px 16px 64px;
+}
+
+.container { max-width: 1100px; margin: 0 auto; }
+
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.5px; }
+.header h1 span { color: var(--gold); }
+.header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+.gear {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--muted); font-size: 1.1rem; padding: 8px 12px; cursor: pointer;
+}
+.gear:hover { border-color: var(--gold); color: var(--text); }
+
+.card {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; margin-bottom: 16px;
+}
+.card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+.card h2 .emoji { margin-right: 8px; }
+.card p.sub { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+.btn {
+  display: inline-block; background: var(--gold); color: #0d0d0d; border: none;
+  border-radius: 10px; padding: 12px 22px; font-size: 0.95rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.9; }
+.btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+.btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn.secondary:hover { border-color: var(--gold); opacity: 1; }
+.btn.small { padding: 8px 14px; font-size: 0.82rem; }
+
+input[type=text], input[type=password], textarea, select {
+  width: 100%; background: #111; border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); padding: 12px 14px; font-size: 0.95rem; margin: 10px 0 14px;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--gold); }
+textarea { min-height: 150px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; line-height: 1.5; }
+
+.error-box {
+  background: #2a1212; border: 1px solid var(--red); color: var(--red);
+  border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; margin: 12px 0; line-height: 1.5;
+  display: none; white-space: pre-wrap;
+}
+
+.hidden { display: none !important; }
+
+.pill-note {
+  font-size: 0.75rem; color: var(--muted); background: #111; border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px; line-height: 1.5; margin-top: 12px;
+}
+.footer-note { color: var(--muted); font-size: 0.75rem; margin-top: 26px; text-align: center; line-height: 1.6; }
+
+.spinner {
+  width: 44px; height: 44px; border: 4px solid var(--border); border-top-color: var(--gold);
+  border-radius: 50%; margin: 0 auto; animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.mini-spin {
+  display: inline-block; width: 10px; height: 10px; border: 2px solid transparent;
+  border-top-color: currentColor; border-radius: 50%; animation: spin 0.9s linear infinite;
+  vertical-align: -1px; margin-right: 5px;
+}
+
+/* ---- Import ---- */
+.import-report { font-size: 0.82rem; line-height: 1.5; margin: -6px 0 10px; color: var(--green); white-space: pre-wrap; }
+.import-report.warn { color: var(--gold); }
+details.schema { margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+details.schema summary { cursor: pointer; font-weight: 700; }
+details.schema pre {
+  background: #111; border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px; margin-top: 8px; overflow-x: auto; font-size: 0.75rem; line-height: 1.5; color: var(--text);
+}
+
+/* ---- Settings row ---- */
+.settings-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.settings-row label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); display: block; }
+.settings-row .field { flex: 1; min-width: 140px; }
+.settings-row select { margin: 6px 0 0; padding: 10px 12px; font-size: 0.88rem; }
+.toggle-field { display: flex; align-items: center; gap: 8px; padding: 10px 0; min-width: 190px; }
+.toggle-field input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+.toggle-field span { font-size: 0.88rem; font-weight: 600; }
+.cost-line { font-size: 0.9rem; color: var(--gold); font-weight: 700; margin: 14px 0 12px; }
+.action-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---- Design grid ---- */
+.design-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.design-card {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.dc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.dc-head h3 { font-size: 0.88rem; font-weight: 700; line-height: 1.3; }
+.dc-prompt { color: var(--muted); font-size: 0.74rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.badge {
+  font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border); color: var(--muted);
+}
+.badge.generating { color: var(--gold); border-color: var(--gold); }
+.badge.done { color: var(--green); border-color: var(--green); }
+.badge.error { color: var(--red); border-color: var(--red); }
+.badge.expired { color: var(--blue); border-color: var(--blue); }
+.img-well {
+  aspect-ratio: 4 / 5; width: 100%; border-radius: 8px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  /* checkerboard so transparent PNGs are visible */
+  background: repeating-conic-gradient(#161616 0% 25%, #202020 0% 50%) 0 0 / 20px 20px;
+}
+.img-well img { max-width: 100%; max-height: 100%; display: block; }
+.img-well .placeholder { color: var(--muted); font-size: 1.6rem; }
+.dc-error { color: var(--red); font-size: 0.74rem; line-height: 1.45; }
+.dc-error a { color: var(--gold); }
+.dc-actions { display: flex; gap: 8px; margin-top: auto; }
+.dc-actions .btn { flex: 1; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div>
+      <h1>Batch <span>Design Generator</span></h1>
+      <p>Ideogram batch runner for Lift Society print files — paste up to 15 prompts, get print-ready PNGs</p>
+    </div>
+    <button class="gear" id="btn-settings" title="API key &amp; proxy settings">⚙</button>
+  </div>
+
+  <div class="error-box" id="global-error"></div>
+
+  <!-- ============ SETUP VIEW ============ -->
+  <section id="view-setup" class="hidden">
+    <div class="card">
+      <h2><span class="emoji">🔑</span>Connect Ideogram</h2>
+      <p class="sub">
+        This tool generates images with the Ideogram API (best-in-class text rendering for shirt designs).
+        It's pay-per-image — roughly $0.03 each on Turbo, so a full batch of 15 is about $0.45.
+      </p>
+      <ol style="margin: 12px 0 4px 20px; font-size: 0.87rem; line-height: 1.9; color: var(--text);">
+        <li>Go to <a href="https://ideogram.ai/manage-api" target="_blank" style="color: var(--gold);">ideogram.ai/manage-api</a> and sign in</li>
+        <li>Accept the developer agreement, add a payment method, and click <strong>Create key</strong></li>
+        <li>Copy the key (it's shown only once) and paste it below</li>
+      </ol>
+      <input type="password" id="input-key" placeholder="Paste your Ideogram API key">
+      <button class="btn" id="btn-save-key">Save &amp; continue</button>
+      <div class="pill-note">
+        🔒 Your key is stored only in this browser and sent only to your own relay on Vercel,
+        which passes it straight to Ideogram. It is never stored on any server.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MAIN VIEW ============ -->
+  <section id="view-main" class="hidden">
+
+    <div class="card">
+      <h2><span class="emoji">📋</span>Import designs</h2>
+      <p class="sub">Paste the JSON batch from Claude, or just plain text with one prompt per line. Max 15 designs.</p>
+      <textarea id="import-text" placeholder='[
+  { "title": "Iron Therapy Skull", "prompt": "Distressed vintage gym graphic, bold varsity lettering “IRON THERAPY”..." },
+  ...
+]'></textarea>
+      <div class="import-report hidden" id="import-report"></div>
+      <div class="error-box" id="import-error"></div>
+      <button class="btn" id="btn-import">Import batch</button>
+      <details class="schema">
+        <summary>JSON format Claude should output</summary>
+        <pre>[
+  {
+    "title": "Iron Therapy Skull",      // required — used for the download filename
+    "prompt": "Distressed vintage ...", // required
+    "negative_prompt": "watermark",     // optional
+    "aspect_ratio": "4x5",              // optional per-design override (1x1, 3x4, 9x16, 16x9)
+    "style_type": "DESIGN",             // optional override (AUTO, GENERAL, REALISTIC, DESIGN, FICTION)
+    "seed": 12345                       // optional — reproduce a previous design
+  }
+]
+// A bare array or { "designs": [...] } both work. ```json fences are fine.</pre>
+      </details>
+    </div>
+
+    <div class="card" id="batch-card">
+      <h2><span class="emoji">🎛️</span>Batch settings</h2>
+      <div class="settings-row">
+        <div class="toggle-field">
+          <input type="checkbox" id="set-transparent" checked>
+          <span>Transparent background<br><small style="color:var(--muted); font-weight:400;">print-ready PNG</small></span>
+        </div>
+        <div class="field">
+          <label for="set-speed">Speed / quality</label>
+          <select id="set-speed">
+            <option value="FLASH">Flash — $0.03 (no transparent)</option>
+            <option value="TURBO" selected>Turbo — $0.03</option>
+            <option value="DEFAULT">Default — $0.06</option>
+            <option value="QUALITY">Quality — $0.09</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="set-style">Style</label>
+          <select id="set-style">
+            <option value="AUTO">Auto</option>
+            <option value="GENERAL">General</option>
+            <option value="REALISTIC">Realistic</option>
+            <option value="DESIGN" selected>Design</option>
+            <option value="FICTION">Fiction</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="set-ratio">Aspect ratio</label>
+          <select id="set-ratio">
+            <option value="4x5" selected>4x5 (portrait)</option>
+            <option value="3x4">3x4</option>
+            <option value="1x1">1x1 (square)</option>
+            <option value="9x16">9x16</option>
+            <option value="16x9">16x9</option>
+          </select>
+        </div>
+      </div>
+      <div class="cost-line" id="cost-line"></div>
+      <div class="action-row">
+        <button class="btn" id="btn-generate">Generate all</button>
+        <button class="btn secondary hidden" id="btn-retry">Retry failed</button>
+        <button class="btn secondary hidden" id="btn-download-all">Download all</button>
+        <button class="btn secondary" id="btn-clear">Clear batch</button>
+      </div>
+    </div>
+
+    <div class="design-grid" id="grid"></div>
+  </section>
+
+  <p class="footer-note">
+    Images are kept only for this session — download the ones you want before closing the tab.<br>
+    Add <strong>?mock=1</strong> to the URL to test the whole flow with placeholder images (no key, no cost).
+  </p>
+</div>
+
+<script>
+'use strict';
+
+const MOCK = new URLSearchParams(location.search).has('mock');
+const LS_KEY = 'bdg_api_key';
+const LS_BATCH = 'bdg_batch_v1';
+const LS_PROXY = 'bdg_proxy_base';
+// Filled in after the first Vercel deploy — only used when this file is opened
+// from localhost/file://; on the deployed site the same-origin /api route is used.
+const PROD_BASE = '';
+const MAX_ITEMS = 15;
+const POOL_SIZE = 3; // Ideogram allows 10 inflight; 3 keeps 429s rare
+const PRICES = { FLASH: 0.03, TURBO: 0.03, DEFAULT: 0.06, QUALITY: 0.09 };
+
+let items = [];
+let running = false;
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function apiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+function proxyBase() {
+  const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+  if (location.protocol.startsWith('http') && !local) return ''; // same-origin on Vercel
+  return localStorage.getItem(LS_PROXY) || PROD_BASE;
+}
+
+function show(view) {
+  ['setup', 'main'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+}
+
+function showError(id, msg) {
+  const el = $(id);
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function settings() {
+  return {
+    transparent: $('set-transparent').checked,
+    speed: $('set-speed').value,
+    style: $('set-style').value,
+    ratio: $('set-ratio').value,
+  };
+}
+
+function friendlyApiError(status, body) {
+  let detail = '';
+  try {
+    const j = JSON.parse(body);
+    detail = j.error || j.detail || j.message || '';
+    if (typeof detail === 'object') detail = JSON.stringify(detail);
+  } catch { /* body wasn't JSON */ }
+  if (status === 401 || status === 403) return 'Your Ideogram API key was rejected — open ⚙ and check it.';
+  if (status === 402 || /insufficient|credit/i.test(body || '')) return 'Your Ideogram account is out of credit — top up at ideogram.ai/manage-api.';
+  if (status === 400 || status === 422) return 'Ideogram rejected the request' + (detail ? ': ' + detail : '.');
+  if (status === 429) return 'Rate limited by Ideogram — retried and still throttled. Wait a minute, then "Retry failed".';
+  if (status >= 500) return 'Server error (' + status + ') — try again shortly.';
+  return 'Request failed (' + status + ')' + (detail ? ': ' + detail : '');
+}
+
+/* ---------- Import ---------- */
+
+function parseImport(text) {
+  const warnings = [];
+  let raw = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  if (!raw) throw new Error('Paste a JSON batch or one prompt per line first.');
+
+  let list;
+  if (raw.startsWith('[') || raw.startsWith('{')) {
+    let data;
+    try { data = JSON.parse(raw); }
+    catch (e) { throw new Error('That looks like JSON but it failed to parse: ' + e.message); }
+    list = Array.isArray(data) ? data : data.designs;
+    if (!Array.isArray(list)) throw new Error('JSON must be an array of designs, or { "designs": [...] }.');
+  } else {
+    list = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => ({ prompt: l }));
+  }
+
+  const out = [];
+  list.forEach((d, i) => {
+    if (!d || typeof d.prompt !== 'string' || !d.prompt.trim()) {
+      warnings.push('Design #' + (i + 1) + ' skipped: missing "prompt"');
+      return;
+    }
+    const prompt = d.prompt.trim();
+    out.push({
+      id: 'd' + Date.now().toString(36) + '_' + i,
+      title: (typeof d.title === 'string' && d.title.trim()) ? d.title.trim() : prompt.split(/\s+/).slice(0, 6).join(' '),
+      prompt,
+      negative_prompt: typeof d.negative_prompt === 'string' ? d.negative_prompt : '',
+      aspect_ratio: typeof d.aspect_ratio === 'string' ? d.aspect_ratio : '',
+      style_type: typeof d.style_type === 'string' ? d.style_type : '',
+      seed: Number.isFinite(d.seed) ? d.seed : null,
+      status: 'queued', error: '', imageUrl: '', resultSeed: null, resolution: '', blob: null, objectUrl: '',
+    });
+  });
+  if (out.length > MAX_ITEMS) {
+    warnings.push('Capped at ' + MAX_ITEMS + ' — dropped ' + (out.length - MAX_ITEMS) + ' extra design(s).');
+    out.length = MAX_ITEMS;
+  }
+  if (!out.length) throw new Error('No valid designs found — each item needs a "prompt".');
+  return { items: out, warnings };
+}
+
+/* ---------- Generation engine ---------- */
+
+function buildFields(item, s) {
+  const f = {
+    prompt: item.prompt,
+    aspect_ratio: item.aspect_ratio || s.ratio,
+    rendering_speed: s.speed,
+    style_type: item.style_type || s.style,
+    num_images: 1,
+    magic_prompt: 'OFF', // prompts are already Claude-authored
+  };
+  if (item.negative_prompt) f.negative_prompt = item.negative_prompt;
+  if (item.seed !== null && item.seed !== undefined) f.seed = item.seed;
+  return f;
+}
+
+async function generateOne(item) {
+  item.error = '';
+  setStatus(item, 'generating');
+  try {
+    if (MOCK) {
+      await mockGenerate(item);
+      setStatus(item, 'done');
+      return;
+    }
+    const s = settings();
+    const endpoint = s.transparent ? 'generate-transparent' : 'generate';
+    let res;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(attempt === 1 ? 2000 : 5000);
+      res = await fetch(proxyBase() + '/api/ideogram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: apiKey(), endpoint, fields: buildFields(item, s) }),
+      });
+      if (res.status !== 429) break;
+    }
+    if (!res.ok) throw new Error(friendlyApiError(res.status, await res.text()));
+    const data = await res.json();
+    const img = data && data.data && data.data[0];
+    if (!img || !img.url || img.is_image_safe === false) {
+      throw new Error("Flagged by Ideogram's safety filter — reword the prompt and regenerate.");
+    }
+    item.imageUrl = img.url;
+    item.resultSeed = img.seed != null ? img.seed : null;
+    item.resolution = img.resolution || '';
+    await fetchBytes(item); // temp URLs expire — grab the bytes immediately
+    setStatus(item, 'done');
+  } catch (e) {
+    item.error = (e instanceof TypeError)
+      ? 'Could not reach the relay — check the proxy URL in ⚙ (or your connection).'
+      : (e.message || String(e));
+    setStatus(item, 'error');
+  }
+}
+
+async function fetchBytes(item) {
+  const res = await fetch(proxyBase() + '/api/ideogram?url=' + encodeURIComponent(item.imageUrl));
+  if (res.status === 403 || res.status === 404) throw new Error('Image URL expired before download — regenerate.');
+  if (!res.ok) throw new Error('Image download failed (' + res.status + ') — try the "open image URL" link.');
+  const blob = await res.blob();
+  if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+  item.blob = blob;
+  item.objectUrl = URL.createObjectURL(blob);
+}
+
+async function runPool(list) {
+  if (running || !list.length) return;
+  running = true;
+  updateButtons();
+  let i = 0;
+  const workers = Array.from({ length: Math.min(POOL_SIZE, list.length) }, async () => {
+    while (i < list.length) {
+      const item = list[i++];
+      await generateOne(item);
+    }
+  });
+  await Promise.all(workers);
+  running = false;
+  updateButtons();
+}
+
+async function mockGenerate(item) {
+  await sleep(800 + Math.random() * 1700);
+  if (Math.random() < 0.15) {
+    throw new Error(Math.random() < 0.5
+      ? friendlyApiError(429, '')
+      : "Flagged by Ideogram's safety filter — reword the prompt and regenerate.");
+  }
+  const c = document.createElement('canvas');
+  c.width = 400; c.height = 500;
+  const g = c.getContext('2d');
+  let hue = 0;
+  for (const ch of item.title) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  g.fillStyle = 'hsl(' + hue + ', 45%, 22%)';
+  g.fillRect(0, 0, 400, 500);
+  g.fillStyle = '#fff';
+  g.font = '700 28px sans-serif';
+  g.textAlign = 'center';
+  const words = item.title.split(/\s+/);
+  words.forEach((w, i2) => g.fillText(w, 200, 210 + i2 * 36, 360));
+  g.fillStyle = 'rgba(255,255,255,0.5)';
+  g.font = '700 14px sans-serif';
+  g.fillText('MOCK IMAGE', 200, 470);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+  item.blob = blob;
+  item.objectUrl = URL.createObjectURL(blob);
+  item.resultSeed = Math.floor(Math.random() * 1e6);
+  item.resolution = '400x500 (mock)';
+}
+
+/* ---------- Persistence (prompts + statuses only; images are session-only) ---------- */
+
+function persist() {
+  const slim = items.map(({ blob, objectUrl, ...rest }) => rest);
+  try {
+    localStorage.setItem(LS_BATCH, JSON.stringify({ settings: settings(), items: slim }));
+  } catch { /* quota — batch metadata is tiny, but never let saving break the run */ }
+}
+
+function restore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_BATCH) || 'null');
+    if (!saved) return;
+    if (saved.settings) {
+      $('set-transparent').checked = !!saved.settings.transparent;
+      if (PRICES[saved.settings.speed]) $('set-speed').value = saved.settings.speed;
+      $('set-style').value = saved.settings.style || 'DESIGN';
+      $('set-ratio').value = saved.settings.ratio || '4x5';
+    }
+    items = (saved.items || []).map(it => ({
+      ...it, blob: null, objectUrl: '',
+      // done images don't survive a reload (temp URLs + session-only blobs);
+      // carry the generated seed forward so "regenerate" reproduces the same design
+      seed: it.seed != null ? it.seed : ((it.status === 'done' || it.status === 'expired') && it.resultSeed != null ? it.resultSeed : null),
+      status: it.status === 'done' ? 'expired' : (it.status === 'generating' ? 'queued' : it.status),
+    }));
+  } catch { /* corrupt save — start fresh */ }
+}
+
+/* ---------- Rendering ---------- */
+
+const STATUS_LABEL = { queued: 'queued', generating: 'generating', done: 'done', error: 'failed', expired: 'expired' };
+
+function setStatus(item, status) {
+  item.status = status;
+  persist();
+  renderCard(item);
+  updateButtons();
+}
+
+function renderCard(item) {
+  let card = document.getElementById('card-' + item.id);
+  if (!card) {
+    card = document.createElement('div');
+    card.className = 'design-card';
+    card.id = 'card-' + item.id;
+    $('grid').appendChild(card);
+  }
+  const badge = '<span class="badge ' + item.status + '">'
+    + (item.status === 'generating' ? '<span class="mini-spin"></span>' : '')
+    + STATUS_LABEL[item.status] + '</span>';
+  let well;
+  if (item.objectUrl) well = '<img src="' + item.objectUrl + '" alt="' + esc(item.title) + '">';
+  else if (item.status === 'generating') well = '<div class="spinner"></div>';
+  else if (item.status === 'expired') well = '<div class="placeholder" title="Image expired after reload">⏳</div>';
+  else well = '<div class="placeholder">🎨</div>';
+  const errHtml = item.status === 'error'
+    ? '<div class="dc-error">' + esc(item.error)
+      + (item.imageUrl ? ' <a href="' + esc(item.imageUrl) + '" target="_blank">open image URL</a>' : '') + '</div>'
+    : (item.status === 'expired' ? '<div class="dc-error" style="color:var(--blue)">Image expired after reload — regenerate (same seed).</div>' : '');
+  card.innerHTML =
+    '<div class="dc-head"><h3>' + esc(item.title) + '</h3>' + badge + '</div>'
+    + '<p class="dc-prompt" title="' + esc(item.prompt) + '">' + esc(item.prompt) + '</p>'
+    + '<div class="img-well">' + well + '</div>'
+    + errHtml
+    + '<div class="dc-actions">'
+    + '<button class="btn secondary small" data-action="regen" data-id="' + item.id + '"' + (item.status === 'generating' ? ' disabled' : '') + '>Regenerate</button>'
+    + (item.blob ? '<button class="btn small" data-action="download" data-id="' + item.id + '">Download</button>' : '')
+    + '</div>';
+}
+
+function renderGrid() {
+  $('grid').innerHTML = '';
+  items.forEach(renderCard);
+  updateButtons();
+  updateCost();
+}
+
+function updateCost() {
+  const s = settings();
+  const n = items.length;
+  const rate = PRICES[s.speed] || 0.03;
+  $('cost-line').textContent = n
+    ? n + ' design' + (n === 1 ? '' : 's') + ' × $' + rate.toFixed(2) + ' (' + s.speed.toLowerCase() + ') = $' + (n * rate).toFixed(2) + ' per full run'
+    : 'Import a batch above to see the cost.';
+}
+
+function updateButtons() {
+  const runnable = items.filter(i => ['queued', 'error', 'expired'].includes(i.status));
+  const failed = items.filter(i => i.status === 'error');
+  const done = items.filter(i => i.blob);
+  const gen = $('btn-generate');
+  gen.disabled = running || !runnable.length;
+  gen.textContent = running ? 'Generating…' : 'Generate all' + (runnable.length && runnable.length < items.length ? ' (' + runnable.length + ' left)' : '');
+  $('btn-retry').classList.toggle('hidden', running || !failed.length);
+  $('btn-download-all').classList.toggle('hidden', !done.length);
+  $('btn-download-all').textContent = 'Download all (' + done.length + ')';
+}
+
+/* ---------- Downloads ---------- */
+
+function slugify(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'design';
+}
+
+function downloadOne(item) {
+  if (!item.objectUrl) return;
+  const a = document.createElement('a');
+  a.href = item.objectUrl;
+  a.download = slugify(item.title) + (item.resultSeed != null ? '-' + item.resultSeed : '') + '.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function downloadAll() {
+  // sequential with spacing — browsers throttle rapid multi-downloads
+  for (const item of items.filter(i => i.blob)) {
+    downloadOne(item);
+    await sleep(350);
+  }
+}
+
+/* ---------- Wiring ---------- */
+
+$('btn-save-key').addEventListener('click', () => {
+  const k = $('input-key').value.trim();
+  if (!k) return;
+  localStorage.setItem(LS_KEY, k);
+  boot();
+});
+
+$('btn-settings').addEventListener('click', () => {
+  const k = prompt('Ideogram API key (stored only in this browser — leave empty to keep, "clear" to remove):', apiKey());
+  if (k !== null) {
+    const t = k.trim();
+    if (t.toLowerCase() === 'clear') localStorage.removeItem(LS_KEY);
+    else if (t) localStorage.setItem(LS_KEY, t);
+  }
+  const p = prompt('Relay base URL (only needed when running locally, e.g. https://your-site.vercel.app):', proxyBase());
+  if (p !== null) {
+    const t = p.trim().replace(/\/+$/, '');
+    if (t) localStorage.setItem(LS_PROXY, t);
+    else localStorage.removeItem(LS_PROXY);
+  }
+  boot();
+});
+
+$('btn-import').addEventListener('click', () => {
+  showError('import-error', '');
+  const report = $('import-report');
+  report.classList.add('hidden');
+  try {
+    const { items: parsed, warnings } = parseImport($('import-text').value);
+    items.forEach(i => i.objectUrl && URL.revokeObjectURL(i.objectUrl));
+    items = parsed;
+    persist();
+    renderGrid();
+    report.textContent = 'Imported ' + items.length + ' design' + (items.length === 1 ? '' : 's')
+      + (warnings.length ? '\n' + warnings.join('\n') : '');
+    report.classList.toggle('warn', !!warnings.length);
+    report.classList.remove('hidden');
+  } catch (e) {
+    showError('import-error', e.message);
+  }
+});
+
+$('btn-generate').addEventListener('click', () => {
+  if (!MOCK && !apiKey()) { show('setup'); return; }
+  runPool(items.filter(i => ['queued', 'error', 'expired'].includes(i.status)));
+});
+
+$('btn-retry').addEventListener('click', () => runPool(items.filter(i => i.status === 'error')));
+$('btn-download-all').addEventListener('click', downloadAll);
+
+$('btn-clear').addEventListener('click', () => {
+  if (items.length && !confirm('Clear the whole batch? Undownloaded images will be lost.')) return;
+  items.forEach(i => i.objectUrl && URL.revokeObjectURL(i.objectUrl));
+  items = [];
+  persist();
+  renderGrid();
+});
+
+$('grid').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const item = items.find(i => i.id === btn.dataset.id);
+  if (!item) return;
+  if (btn.dataset.action === 'download') downloadOne(item);
+  if (btn.dataset.action === 'regen' && item.status !== 'generating') {
+    if (!MOCK && !apiKey()) { show('setup'); return; }
+    generateOne(item);
+  }
+});
+
+// FLASH isn't supported by the transparent endpoint — hide it when transparent is on
+function syncSpeedOptions() {
+  const transparent = $('set-transparent').checked;
+  const flash = $('set-speed').querySelector('option[value=FLASH]');
+  flash.disabled = transparent;
+  flash.hidden = transparent;
+  if (transparent && $('set-speed').value === 'FLASH') $('set-speed').value = 'TURBO';
+  updateCost();
+  persist();
+}
+$('set-transparent').addEventListener('change', syncSpeedOptions);
+['set-speed', 'set-style', 'set-ratio'].forEach(id => $(id).addEventListener('change', () => { updateCost(); persist(); }));
+
+function boot() {
+  if (!apiKey() && !MOCK) { show('setup'); return; }
+  show('main');
+  renderGrid();
+}
+
+restore();
+syncSpeedOptions();
+boot();
+</script>
+</body>
+</html>

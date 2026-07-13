@@ -10,8 +10,9 @@
     {
       "name": "static-server",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$root=(Get-Location).Path; $l=New-Object System.Net.HttpListener; $l.Prefixes.Add('http://localhost:3001/'); $l.Start(); $mime=@{'.html'='text/html';'.json'='application/json';'.js'='application/javascript';'.css'='text/css';'.png'='image/png';'.jpg'='image/jpeg';'.svg'='image/svg+xml';'.ico'='image/x-icon'}; while ($l.IsListening) { $c=$l.GetContext(); $req=$c.Request; $res=$c.Response; try { $p=[System.Uri]::UnescapeDataString($req.Url.AbsolutePath); if ($p -eq '/') { $p='/index.html' }; $fp=Join-Path $root ($p.TrimStart('/')); if (Test-Path $fp -PathType Leaf) { $ext=[System.IO.Path]::GetExtension($fp).ToLower(); $ct=$mime[$ext]; if (-not $ct) { $ct='application/octet-stream' }; $b=[System.IO.File]::ReadAllBytes($fp); $res.ContentType=$ct; $res.ContentLength64=$b.Length; $res.OutputStream.Write($b,0,$b.Length) } else { $res.StatusCode=404 } } catch { $res.StatusCode=500 } finally { $res.OutputStream.Close() } }"],
-      "port": 3001
+      "runtimeArgs": ["-NoProfile", "-Command", "$root=(Get-Location).Path; $port=if ($env:PORT) { $env:PORT } else { 3001 }; $l=New-Object System.Net.HttpListener; $l.Prefixes.Add(\"http://localhost:$port/\"); $l.Start(); $mime=@{'.html'='text/html';'.json'='application/json';'.js'='application/javascript';'.css'='text/css';'.png'='image/png';'.jpg'='image/jpeg';'.svg'='image/svg+xml';'.ico'='image/x-icon'}; while ($l.IsListening) { $c=$l.GetContext(); $req=$c.Request; $res=$c.Response; try { $p=[System.Uri]::UnescapeDataString($req.Url.AbsolutePath); if ($p -eq '/') { $p='/index.html' }; $fp=Join-Path $root ($p.TrimStart('/')); if (Test-Path $fp -PathType Leaf) { $ext=[System.IO.Path]::GetExtension($fp).ToLower(); $ct=$mime[$ext]; if (-not $ct) { $ct='application/octet-stream' }; $b=[System.IO.File]::ReadAllBytes($fp); $res.ContentType=$ct; $res.ContentLength64=$b.Length; $res.OutputStream.Write($b,0,$b.Length) } else { $res.StatusCode=404 } } catch { $res.StatusCode=500 } finally { $res.OutputStream.Close() } }"],
+      "port": 3001,
+      "autoPort": true
     }
   ]
 }
