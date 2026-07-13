@@ -269,9 +269,9 @@ const MOCK = new URLSearchParams(location.search).has('mock');
 const LS_KEY = 'bdg_api_key';
 const LS_BATCH = 'bdg_batch_v1';
 const LS_PROXY = 'bdg_proxy_base';
-// Filled in after the first Vercel deploy — only used when this file is opened
-// from localhost/file://; on the deployed site the same-origin /api route is used.
-const PROD_BASE = '';
+// Only used when this file is opened from localhost/file://;
+// on the deployed site the same-origin /api route is used.
+const PROD_BASE = 'https://lift-society-growth-planner.vercel.app';
 const MAX_ITEMS = 15;
 const POOL_SIZE = 3; // Ideogram allows 10 inflight; 3 keeps 429s rare
 const PRICES = { FLASH: 0.03, TURBO: 0.03, DEFAULT: 0.06, QUALITY: 0.09 };
