@@ -447,7 +447,11 @@ function setProgress(done) {
 
 async function run() {
   if (running) return;
-  const prompt = $('prompt').value.trim() || $('prompt').placeholder;
+  const prompt = $('prompt').value.trim();
+  if (!prompt) {
+    showError('Describe the design itself — e.g. bold distressed text that reads "GYM HAIR DON\'T CARE", vintage screen-print style. Ideogram draws what you type; it can\'t invent a concept from the references alone.');
+    return;
+  }
   if (!MOCK && !apiKey()) { showError('Add your Ideogram API key first — click the pill in the top-right.'); return; }
 
   running = true;
