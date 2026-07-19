@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Design Generator</title>
+<style>
+:root {
+  --bg: #080a06;
+  --card-top: #141a0e;
+  --card-bot: #0a0d07;
+  --line: #2b3520;
+  --lime: #c3f53c;
+  --lime-dim: #93b82e;
+  --text: #e8f0da;
+  --muted: #7f8c68;
+  --red: #f87171;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  padding: 28px 16px 60px;
+  display: flex; flex-direction: column; align-items: center;
+}
+
+.shell { width: 100%; max-width: 680px; }
+
+/* ---- Card ---- */
+.card {
+  background: linear-gradient(165deg, var(--card-top) 0%, var(--card-bot) 60%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(195,245,60,0.07), transparent 60%);
+  pointer-events: none;
+}
+.card > * { position: relative; }
+
+/* ---- Header ---- */
+.head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.badge {
+  width: 34px; height: 34px; border-radius: 10px; background: var(--lime);
+  color: #0d1206; display: grid; place-items: center; font-size: 1.2rem; font-weight: 700;
+  flex-shrink: 0;
+}
+.head h1 {
+  font-size: 1.02rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; flex: 1;
+}
+.pill-done {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px;
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+  color: var(--muted); background: #0d1108; cursor: pointer;
+}
+.pill-done .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.pill-done.on { color: var(--lime); border-color: #3c4a26; }
+.pill-done.on .dot { background: var(--lime); }
+
+/* ---- Reference strip ---- */
+.refs {
+  display: flex; align-items: center; gap: 14px;
+  border: 1px dashed #38431f; border-radius: 16px; padding: 14px; margin-bottom: 14px;
+}
+.thumbs { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; }
+.thumb {
+  width: 58px; height: 58px; border-radius: 10px; border: 1px solid #46532c;
+  object-fit: cover; display: block; cursor: pointer; background: #12170c;
+}
+.thumb.add {
+  display: grid; place-items: center; color: var(--muted); font-size: 1.3rem;
+  border-style: dashed; cursor: pointer;
+}
+.thumb.add:hover { color: var(--lime); border-color: var(--lime-dim); }
+.refs-count {
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+  color: var(--lime); white-space: nowrap;
+}
+.refs-count.empty { color: var(--muted); }
+
+/* ---- Prompt row ---- */
+.prompt-row {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px dashed #38431f; border-radius: 999px; padding: 7px 7px 7px 18px;
+  background: #0c1007; margin-bottom: 22px;
+}
+.prompt-row .plus { color: var(--muted); font-size: 1.05rem; flex-shrink: 0; }
+.prompt-row input {
+  flex: 1; background: transparent; border: none; color: var(--text);
+  font-size: 0.92rem; font-family: inherit; padding: 8px 0; min-width: 0;
+}
+.prompt-row input::placeholder { color: #6d7a58; }
+.prompt-row input:focus { outline: none; }
+.btn-gen {
+  background: var(--lime); color: #0d1206; border: none; border-radius: 999px;
+  padding: 12px 22px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.9px;
+  text-transform: uppercase; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 0 22px rgba(195,245,60,0.28);
+}
+.btn-gen:hover { background: #d0ff4f; }
+.btn-gen:disabled { background: #2b3520; color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+/* ---- Section label ---- */
+.sec {
+  display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px;
+}
+.sec h2 { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; }
+.sec span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--muted); }
+
+/* ---- Generating ---- */
+.stage { min-height: 210px; display: grid; place-items: center; }
+.gen-wrap { width: 100%; text-align: center; padding: 30px 0; }
+.gen-wrap h3 {
+  color: var(--lime); font-size: 1.28rem; font-weight: 800; letter-spacing: -0.2px; margin-bottom: 22px;
+}
+.track { height: 6px; background: #1e2614; border-radius: 999px; max-width: 260px; margin: 0 auto; overflow: hidden; }
+.fill {
+  height: 100%; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--lime-dim), var(--lime));
+  transition: width 0.4s ease;
+}
+.gen-wrap p {
+  margin-top: 16px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.9px;
+  text-transform: uppercase; color: var(--muted);
+}
+
+.empty-note { color: var(--muted); font-size: 0.85rem; text-align: center; line-height: 1.6; padding: 30px 20px; }
+
+/* ---- Results ---- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+.tile { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0d1108; }
+.tile img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.tile.dropped img { opacity: 0.22; filter: grayscale(1); }
+.tile.kept { border-color: var(--lime-dim); }
+.tile-bar { display: flex; border-top: 1px solid var(--line); }
+.tile-bar button {
+  flex: 1; background: transparent; border: none; color: var(--muted); cursor: pointer;
+  padding: 9px 0; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  font-family: inherit;
+}
+.tile-bar button + button { border-left: 1px solid var(--line); }
+.tile-bar button:hover { color: var(--text); }
+.tile-bar button.on { color: var(--lime); }
+.tile.err { display: grid; place-items: center; aspect-ratio: 1; padding: 14px; }
+.tile.err span { color: var(--red); font-size: 0.72rem; text-align: center; line-height: 1.5; }
+
+.after { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--line); color: var(--text);
+  border-radius: 999px; padding: 11px 20px; font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; font-family: inherit;
+}
+.btn-ghost:hover { border-color: var(--lime-dim); }
+.btn-ghost:disabled { color: var(--muted); cursor: not-allowed; border-color: var(--line); }
+
+/* ---- Errors ---- */
+.err-box {
+  background: #2a1212; border: 1px solid var(--red); color: var(--red);
+  border-radius: 12px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.5;
+  margin-bottom: 14px; display: none; white-space: pre-wrap;
+}
+
+/* ---- Step footer ---- */
+.steps { display: flex; justify-content: center; gap: 8px; margin: 26px 0 14px; }
+.steps i { width: 26px; height: 3px; border-radius: 999px; background: #2b3520; display: block; }
+.steps i.on { background: var(--lime); }
+.step-title {
+  text-align: center; font-size: 1.06rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+}
+.step-title b { color: var(--lime); font-weight: 800; }
+.step-title s { color: #3c4a26; text-decoration: none; margin: 0 10px; }
+
+.foot { color: var(--muted); font-size: 0.7rem; text-align: center; margin-top: 22px; line-height: 1.7; }
+.foot a { color: var(--lime-dim); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <div class="card">
+    <div class="head">
+      <div class="badge">+</div>
+      <h1>AI Design Generator</h1>
+      <button class="pill-done" id="key-pill" title="Set your Ideogram API key"><span class="dot"></span><span id="key-label">Set key</span></button>
+    </div>
+
+    <div class="err-box" id="err"></div>
+
+    <div class="refs">
+      <div class="thumbs" id="thumbs">
+        <div class="thumb add" id="add-ref" title="Add a best-seller reference">+</div>
+      </div>
+      <div class="refs-count empty" id="refs-count">0/3 references added</div>
+    </div>
+    <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+
+    <div class="prompt-row">
+      <span class="plus">+</span>
+      <input type="text" id="prompt" placeholder="Create new designs based on these best sellers">
+      <button class="btn-gen" id="go">+ Generate</button>
+    </div>
+
+    <div class="sec">
+      <h2>New Designs</h2>
+      <span id="count-label">0 generated</span>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="empty-note" id="empty">
+        Add up to 3 best sellers, describe what you want, and hit Generate.<br>
+        Eight variations come back — keep the ones worth printing.
+      </div>
+
+      <div class="gen-wrap hidden" id="gen">
+        <h3>generating...</h3>
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <p id="progress">0/8 designs</p>
+      </div>
+
+      <div class="grid hidden" id="grid"></div>
+    </div>
+
+    <div class="after hidden" id="after">
+      <button class="btn-ghost" id="download">Download kept</button>
+      <button class="btn-ghost" id="again">Generate 8 more</button>
+    </div>
+  </div>
+
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="step-title"><b>Step 3</b><s>|</s>Generate &amp; keep the best</div>
+
+  <div class="foot">
+    Shares the Ideogram key with the <a href="batch-design-generator.html">Batch Design Generator</a>.
+    Add <strong>?mock=1</strong> to preview the whole flow with placeholders — no key, no cost.
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+const MOCK = new URLSearchParams(location.search).has('mock');
+const LS_KEY = 'bdg_api_key';       // shared with batch-design-generator.html
+const LS_PROXY = 'bdg_proxy_base';
+const PROD_BASE = 'https://lift-society-growth-planner.vercel.app';
+
+const BATCH = 8;        // designs per run, matching the step-3 card
+const POOL = 3;         // concurrent requests — same ceiling the batch tool uses
+const MAX_REFS = 3;     // Ideogram v3 caps style references at 3
+const MAX_EDGE = 1024;  // downscale target; keeps the request well under Vercel's 4.5 MB
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let refs = [];      // { dataUrl, data, contentType, filename }
+let results = [];   // { url, seed, kept, error }
+let running = false;
+
+/* ---------- Plumbing shared with the batch tool ---------- */
+
+function apiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+function proxyBase() {
+  const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+  if (location.protocol.startsWith('http') && !local) return ''; // same-origin on Vercel
+  return localStorage.getItem(LS_PROXY) || PROD_BASE;
+}
+
+function showError(msg) {
+  $('err').textContent = msg || '';
+  $('err').style.display = msg ? 'block' : 'none';
+}
+
+function friendlyApiError(status, body) {
+  let detail = '';
+  try {
+    const j = JSON.parse(body);
+    detail = j.error || j.detail || j.message || '';
+    if (typeof detail === 'object') detail = JSON.stringify(detail);
+  } catch { /* body wasn't JSON */ }
+  if (status === 401 || status === 403) return 'Your Ideogram API key was rejected — click the pill top-right to fix it.';
+  if (status === 402 || /insufficient|credit/i.test(body || '')) return 'Your Ideogram account is out of credit — top up at ideogram.ai/manage-api.';
+  if (status === 413) return 'The reference images were too large even after downscaling — try fewer or smaller ones.';
+  if (status === 400 || status === 422) return 'Ideogram rejected the request' + (detail ? ': ' + detail : '.');
+  if (status === 429) return 'Rate limited by Ideogram — wait a minute and try again.';
+  if (status >= 500) return 'Server error (' + status + ') — try again shortly.';
+  return 'Request failed (' + status + ')' + (detail ? ': ' + detail : '');
+}
+
+function refreshKeyPill() {
+  const has = !!apiKey();
+  $('key-pill').classList.toggle('on', has || MOCK);
+  $('key-label').textContent = MOCK ? 'Mock' : (has ? 'Done' : 'Set key');
+}
+
+/* ---------- References ---------- */
+
+// Ideogram allows 10 MB of references but Vercel caps the request body at
+// 4.5 MB, so the browser is the right place to shrink them.
+function downscale(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read ' + file.name));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error(file.name + ' is not a readable image'));
+      img.onload = () => {
+        const scale = Math.min(1, MAX_EDGE / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        resolve({
+          dataUrl,
+          data: dataUrl.split(',')[1],
+          contentType: 'image/jpeg',
+          filename: (file.name || 'reference').replace(/\.[^.]+$/, '') + '.jpg',
+        });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addFiles(fileList) {
+  showError('');
+  const room = MAX_REFS - refs.length;
+  const picked = Array.from(fileList).slice(0, Math.max(0, room));
+  if (!picked.length) {
+    if (room <= 0) showError('You already have ' + MAX_REFS + ' references — remove one first.');
+    return;
+  }
+  for (const f of picked) {
+    try { refs.push(await downscale(f)); }
+    catch (e) { showError(e.message); }
+  }
+  renderRefs();
+}
+
+function renderRefs() {
+  const strip = $('thumbs');
+  strip.innerHTML = refs
+    .map((r, i) => '<img class="thumb" src="' + r.dataUrl + '" data-i="' + i + '" title="Click to remove">')
+    .join('');
+  if (refs.length < MAX_REFS) {
+    strip.insertAdjacentHTML('beforeend', '<div class="thumb add" id="add-ref" title="Add a best-seller reference">+</div>');
+    $('add-ref').onclick = () => $('file-input').click();
+  }
+  strip.querySelectorAll('img.thumb').forEach(el => {
+    el.onclick = () => { refs.splice(Number(el.dataset.i), 1); renderRefs(); };
+  });
+  const c = $('refs-count');
+  c.textContent = refs.length + '/' + MAX_REFS + ' references added';
+  c.classList.toggle('empty', refs.length === 0);
+}
+
+/* ---------- Generation ---------- */
+
+function buildFields(prompt, seed) {
+  // style_type is deliberately omitted — Ideogram rejects it alongside
+  // style references. magic_prompt stays AUTO because the input here is one
+  // short line, not a fully-authored prompt like the batch tool's.
+  return {
+    prompt: prompt,
+    seed: seed,
+    aspect_ratio: '1x1',
+    rendering_speed: 'TURBO',
+    num_images: 1,
+    magic_prompt: 'AUTO',
+  };
+}
+
+function mockTile(seed) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 320;
+  const g = c.getContext('2d');
+  const hue = seed % 360;
+  const grad = g.createLinearGradient(0, 0, 320, 320);
+  grad.addColorStop(0, 'hsl(' + hue + ',55%,26%)');
+  grad.addColorStop(1, 'hsl(' + ((hue + 60) % 360) + ',60%,12%)');
+  g.fillStyle = grad; g.fillRect(0, 0, 320, 320);
+  g.fillStyle = '#c3f53c'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center';
+  g.fillText('mock #' + seed, 160, 168);
+  return c.toDataURL('image/png');
+}
+
+async function generateOne(prompt, seed) {
+  if (MOCK) {
+    await new Promise(r => setTimeout(r, 500 + Math.random() * 900));
+    return mockTile(seed);
+  }
+
+  const base = proxyBase();
+  const body = {
+    apiKey: apiKey(),
+    endpoint: 'generate',
+    fields: buildFields(prompt, seed),
+  };
+  if (refs.length) {
+    body.files = refs.map(r => ({
+      field: 'style_reference_images',
+      data: r.data,
+      contentType: r.contentType,
+      filename: r.filename,
+    }));
+  }
+
+  const res = await fetch(base + '/api/ideogram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(friendlyApiError(res.status, text));
+
+  let json;
+  try { json = JSON.parse(text); }
+  catch { throw new Error('Ideogram returned a response that could not be read.'); }
+  const url = json && json.data && json.data[0] && json.data[0].url;
+  if (!url) throw new Error('Ideogram returned no image for this prompt.');
+
+  // Ideogram's URLs are temporary and not CORS-readable, so pull the bytes
+  // through the relay and hold them as a blob.
+  const imgRes = await fetch(base + '/api/ideogram?url=' + encodeURIComponent(url));
+  if (!imgRes.ok) throw new Error('The generated image expired before it could be downloaded.');
+  return URL.createObjectURL(await imgRes.blob());
+}
+
+function setProgress(done) {
+  $('fill').style.width = Math.round((done / BATCH) * 100) + '%';
+  $('progress').textContent = done + '/' + BATCH + ' designs';
+}
+
+async function run() {
+  if (running) return;
+  const prompt = $('prompt').value.trim() || $('prompt').placeholder;
+  if (!MOCK && !apiKey()) { showError('Add your Ideogram API key first — click the pill in the top-right.'); return; }
+
+  running = true;
+  showError('');
+  results = [];
+  $('go').disabled = true;
+  $('empty').classList.add('hidden');
+  $('grid').classList.add('hidden');
+  $('after').classList.add('hidden');
+  $('gen').classList.remove('hidden');
+  setProgress(0);
+  $('count-label').textContent = '0 generated';
+
+  const seeds = Array.from({ length: BATCH }, () => Math.floor(Math.random() * 2147483647));
+  let done = 0;
+  let next = 0;
+
+  async function worker() {
+    while (next < seeds.length) {
+      const i = next++;
+      try {
+        const url = await generateOne(prompt, seeds[i]);
+        results[i] = { url, seed: seeds[i], kept: true };
+      } catch (e) {
+        results[i] = { error: e.message, seed: seeds[i], kept: false };
+      }
+      setProgress(++done);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(POOL, BATCH) }, worker));
+
+  running = false;
+  $('go').disabled = false;
+  $('gen').classList.add('hidden');
+  renderResults();
+
+  const failed = results.filter(r => r && r.error);
+  if (failed.length === results.length) showError(failed[0].error);
+  else if (failed.length) showError(failed.length + ' of ' + BATCH + ' failed — ' + failed[0].error);
+}
+
+function renderResults() {
+  const grid = $('grid');
+  grid.innerHTML = results.map((r, i) => {
+    if (!r) return '';
+    if (r.error) return '<div class="tile err"><span>' + esc(r.error) + '</span></div>';
+    return '<div class="tile kept" data-i="' + i + '">' +
+      '<img src="' + r.url + '" alt="design ' + (i + 1) + '">' +
+      '<div class="tile-bar">' +
+        '<button class="keep on" data-i="' + i + '">Keep</button>' +
+        '<button class="drop" data-i="' + i + '">Discard</button>' +
+      '</div></div>';
+  }).join('');
+
+  grid.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.i);
+      results[i].kept = b.classList.contains('keep');
+      const tile = grid.querySelector('.tile[data-i="' + i + '"]');
+      tile.classList.toggle('kept', results[i].kept);
+      tile.classList.toggle('dropped', !results[i].kept);
+      tile.querySelector('.keep').classList.toggle('on', results[i].kept);
+      tile.querySelector('.drop').classList.toggle('on', !results[i].kept);
+      updateCount();
+    };
+  });
+
+  grid.classList.remove('hidden');
+  $('after').classList.remove('hidden');
+  updateCount();
+}
+
+function updateCount() {
+  const ok = results.filter(r => r && !r.error);
+  const kept = ok.filter(r => r.kept);
+  $('count-label').textContent = ok.length + ' generated · ' + kept.length + ' kept';
+  $('download').disabled = kept.length === 0;
+}
+
+function downloadKept() {
+  results.filter(r => r && !r.error && r.kept).forEach((r, n) => {
+    const a = document.createElement('a');
+    a.href = r.url;
+    a.download = 'design-' + r.seed + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+}
+
+/* ---------- Wiring ---------- */
+
+$('add-ref').onclick = () => $('file-input').click();
+$('file-input').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('go').onclick = run;
+$('again').onclick = run;
+$('download').onclick = downloadKept;
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+
+$('key-pill').onclick = () => {
+  const t = window.prompt('Ideogram API key (stored only in this browser — "clear" to remove):', apiKey());
+  if (t === null) return;
+  const v = t.trim();
+  if (v.toLowerCase() === 'clear') localStorage.removeItem(LS_KEY);
+  else if (v) localStorage.setItem(LS_KEY, v);
+  refreshKeyPill();
+};
+
+renderRefs();
+refreshKeyPill();
+</script>
+
+</body>
+</html>

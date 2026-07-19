@@ -3,10 +3,17 @@
 // Needed because api.ideogram.ai is not CORS-accessible from a browser, and the
 // image URLs it returns are temporary, so the bytes must also be relayed.
 //
-// Route A: POST /api/ideogram         body { apiKey, endpoint, fields } -> Ideogram v3 generate
+// Route A: POST /api/ideogram         body { apiKey, endpoint, fields, files } -> Ideogram v3 generate
 // Route B: GET  /api/ideogram?url=... -> relays image bytes from an ideogram.ai URL
 
 const ALLOWED_ENDPOINTS = ['generate', 'generate-transparent'];
+
+// Ideogram v3 accepts these as multipart file arrays. It allows 10 MB of
+// references, but Vercel caps the whole request body at 4.5 MB, so that is the
+// real ceiling — the browser downscales before sending.
+const ALLOWED_FILE_FIELDS = ['style_reference_images', 'character_reference_images'];
+const MAX_FILES = 3;
+const MAX_FILE_BYTES = 3 * 1024 * 1024;
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -28,7 +35,7 @@ module.exports = async (req, res) => {
 };
 
 async function relayGenerate(req, res) {
-  const { apiKey, endpoint, fields } = req.body || {};
+  const { apiKey, endpoint, fields, files } = req.body || {};
   if (!apiKey || !fields || typeof fields.prompt !== 'string' || !fields.prompt.trim()) {
     return res.status(400).json({ error: 'apiKey and fields.prompt are required' });
   }
@@ -40,6 +47,32 @@ async function relayGenerate(req, res) {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) {
     if (v !== null && v !== undefined && v !== '') form.append(k, String(v));
+  }
+
+  if (files !== undefined) {
+    if (!Array.isArray(files)) {
+      return res.status(400).json({ error: 'files must be an array' });
+    }
+    if (files.length > MAX_FILES) {
+      return res.status(400).json({ error: 'At most ' + MAX_FILES + ' reference images are allowed' });
+    }
+    for (const f of files) {
+      if (!f || !ALLOWED_FILE_FIELDS.includes(f.field)) {
+        return res.status(400).json({ error: 'file.field must be one of ' + ALLOWED_FILE_FIELDS.join(', ') });
+      }
+      let bytes;
+      try {
+        bytes = Buffer.from(String(f.data || ''), 'base64');
+      } catch {
+        return res.status(400).json({ error: 'file.data must be base64' });
+      }
+      if (!bytes.length) return res.status(400).json({ error: 'A reference image was empty' });
+      if (bytes.length > MAX_FILE_BYTES) {
+        return res.status(400).json({ error: 'Each reference image must be under 3 MB after downscaling' });
+      }
+      const type = /^image\/(jpeg|png|webp)$/.test(f.contentType || '') ? f.contentType : 'image/jpeg';
+      form.append(f.field, new Blob([bytes], { type }), f.filename || 'reference.jpg');
+    }
   }
 
   const upstream = await fetch('https://api.ideogram.ai/v1/ideogram-v3/' + endpoint, {
